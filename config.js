@@ -46,7 +46,7 @@ window.MEMORIES_CONFIG = {
   },
 
   ui: {
-    defaultTheme: "dark", // "dark" | "light"
+    defaultTheme: "light", // "dark" | "light"
     enableMultiSelectDownload: true,
     maxInlineBlobDownloadMB: 85 // Files larger than this stream via native browser download
   }

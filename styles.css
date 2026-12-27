@@ -21,18 +21,22 @@
 }
 
 html[data-theme="light"] {
-  --bg: #f7f4ef;
-  --bg-elevated: #ffffff;
+  --bg: #ffffff;
+  --bg-elevated: #f8f9fb;
   --bg-card: #ffffff;
-  --bg-glass: rgba(247, 244, 239, 0.85);
+  --bg-glass: rgba(255, 255, 255, 0.9);
   --border: rgba(20, 22, 28, 0.09);
-  --border-strong: rgba(20, 22, 28, 0.18);
+  --border-strong: rgba(20, 22, 28, 0.16);
   --text: #16181d;
   --text-muted: #5c6270;
   --accent: #c97b2c;
   --accent-strong: #b4691f;
   --accent-ink: #ffffff;
-  --shadow: 0 18px 40px rgba(24, 26, 32, 0.09);
+  --shadow: 0 18px 40px rgba(24, 26, 32, 0.08);
+}
+
+html[data-theme="light"] .ambient-glow {
+  opacity: 0;
 }
 
 *,
@@ -103,6 +107,13 @@ html, body {
 .brand-mark {
   color: var(--accent);
   font-size: 1.1rem;
+  display: inline-block;
+  animation: floatPulse 3.4s ease-in-out infinite;
+}
+
+@keyframes floatPulse {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.9; }
+  50% { transform: translateY(-2px) scale(1.14); opacity: 1; }
 }
 
 .topbar-actions {
@@ -556,6 +567,17 @@ html[data-theme="light"] .moon-icon { display: block; }
   letter-spacing: 0.02em;
   text-align: center;
   margin: 0 0 22px;
+  background: linear-gradient(110deg, var(--text) 25%, var(--accent) 50%, var(--text) 75%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleShimmer 6s linear infinite;
+}
+
+@keyframes titleShimmer {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
 }
 
 .chapter-story {
@@ -610,6 +632,23 @@ html[data-theme="light"] .moon-icon { display: block; }
   flex-wrap: wrap;
 }
 
+.sort-select {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+.sort-select:focus {
+  border-color: var(--accent);
+}
+
 .search-wrap {
   display: inline-flex;
   align-items: center;
@@ -648,12 +687,23 @@ html[data-theme="light"] .moon-icon { display: block; }
   border: 1px solid var(--border);
   cursor: pointer;
   break-inside: avoid;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.media-card.in-view {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 .media-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(234, 182, 118, 0.45);
+  transform: translateY(-4px);
+  border-color: rgba(234, 182, 118, 0.5);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
 }
 
 .media-card.selected {
@@ -667,6 +717,11 @@ html[data-theme="light"] .moon-icon { display: block; }
   height: auto;
   object-fit: cover;
   background: var(--bg-elevated);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.media-card:hover .media-thumb {
+  transform: scale(1.04);
 }
 
 .media-overlay {
@@ -771,6 +826,15 @@ html[data-theme="light"] .moon-icon { display: block; }
   flex-direction: column;
   justify-content: space-between;
   color: #f4f2ed;
+}
+
+.lightbox:not(.hidden) {
+  animation: lbFadeIn 0.22s ease-out;
+}
+
+@keyframes lbFadeIn {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .lightbox-backdrop {

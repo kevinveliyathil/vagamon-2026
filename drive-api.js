@@ -301,10 +301,8 @@ function buildChapter(id, rawName, createdTime, items, defaults = {}) {
   const overrides = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.tripOverrides) || {};
   const custom = overrides[rawName] || {};
 
-  // Sort items newest first
-  const sorted = [...items].sort(
-    (a, b) => new Date(b.createdTime || 0) - new Date(a.createdTime || 0)
-  );
+  // Sort chronologically by capture date/time (oldest -> newest by default)
+  const sorted = [...items].sort((a, b) => compareByTimeAndDate(a, b));
 
   // Pick a file starting with "cover" if present, else the first photo, else first item
   const coverItem =
@@ -332,6 +330,31 @@ function buildChapter(id, rawName, createdTime, items, defaults = {}) {
     totalBytes,
     items: sorted
   };
+}
+
+function compareByTimeAndDate(a, b) {
+  const ta = extractFilenameTimestamp(a.name);
+  const tb = extractFilenameTimestamp(b.name);
+  if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+
+  const da = Date.parse(a.createdTime || "") || 0;
+  const db = Date.parse(b.createdTime || "") || 0;
+  // When Drive upload times are from the same upload window, preserve camera shot sequence
+  if (Math.abs(da - db) > 86400000) return da - db;
+
+  return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+    numeric: true,
+    sensitivity: "base"
+  });
+}
+
+function extractFilenameTimestamp(name) {
+  if (!name) return null;
+  const m = String(name).match(/(20\d{2})[-_]?([01]\d)[-_]?([0-3]\d)[-_ T]?([0-2]\d)([0-5]\d)([0-5]\d)?/);
+  if (!m) return null;
+  const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || "00"}Z`;
+  const ts = Date.parse(iso);
+  return Number.isNaN(ts) ? null : ts;
 }
 
 function formatMonthYear(iso) {

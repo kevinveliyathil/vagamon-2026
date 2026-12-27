@@ -11,6 +11,7 @@ const state = {
   chapters: [],
   activeChapterId: null, // null = chapters home, "__ALL__" = all media, or chapter.id
   filter: "all", // "all" | "photo" | "video"
+  sortOrder: "oldest", // "oldest" | "newest"
   search: "",
   selectMode: false,
   selectedIds: new Set(),
@@ -59,6 +60,7 @@ const el = {
   chapterTitle: document.getElementById("chapterTitle"),
   chapterStory: document.getElementById("chapterStory"),
   filterTabs: Array.from(document.querySelectorAll(".filter-tab")),
+  sortSelect: document.getElementById("sortSelect"),
   searchInput: document.getElementById("searchInput"),
   toggleSelectModeBtn: document.getElementById("toggleSelectModeBtn"),
   downloadSelectedBtn: document.getElementById("downloadSelectedBtn"),
@@ -118,8 +120,8 @@ function applySiteTextAndTheme() {
   if (site.accentLabel) el.heroEyebrow.textContent = site.accentLabel;
   if (site.footerNote) el.footerNote.textContent = site.footerNote;
 
-  const savedTheme = localStorage.getItem("travel_vault_theme");
-  const initialTheme = savedTheme || (cfg.ui && cfg.ui.defaultTheme) || "dark";
+  const savedTheme = localStorage.getItem("travel_vault_theme_v2");
+  const initialTheme = savedTheme || (cfg.ui && cfg.ui.defaultTheme) || "light";
   document.documentElement.setAttribute("data-theme", initialTheme);
 }
 
@@ -134,10 +136,10 @@ function bindEvents() {
     const current = document.documentElement.getAttribute("data-theme");
     const next = current === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("travel_vault_theme", next);
+    localStorage.setItem("travel_vault_theme_v2", next);
   });
 
-  el.setupGuideBtn.addEventListener("click", openSetupModal);
+  if (el.setupGuideBtn) el.setupGuideBtn.addEventListener("click", openSetupModal);
   el.openConnectModalBtn.addEventListener("click", openSetupModal);
   el.errorSetupBtn.addEventListener("click", openSetupModal);
   el.dismissBannerBtn.addEventListener("click", () => el.statusBanner.classList.add("hidden"));
@@ -170,6 +172,13 @@ function bindEvents() {
     tab.addEventListener("click", () => {
       state.filter = tab.dataset.filter;
       for (const t of el.filterTabs) t.classList.toggle("active", t === tab);
+      renderGallery();
+    });
+  }
+
+  if (el.sortSelect) {
+    el.sortSelect.addEventListener("change", (e) => {
+      state.sortOrder = e.target.value;
       renderGallery();
     });
   }
@@ -418,7 +427,7 @@ function addTag(text) {
 
 function renderGallery() {
   const allItems = getActiveItems();
-  const filtered = allItems.filter((item) => {
+  const filteredBase = allItems.filter((item) => {
     if (state.filter !== "all" && item.type !== state.filter) return false;
     if (state.search) {
       const hay = `${item.name} ${formatDate(item.createdTime)}`.toLowerCase();
@@ -427,13 +436,31 @@ function renderGallery() {
     return true;
   });
 
+  const filtered = state.sortOrder === "newest" ? [...filteredBase].reverse() : filteredBase;
+
   state.filteredItems = filtered;
   el.masonryGrid.innerHTML = "";
   el.emptyGallery.classList.toggle("hidden", filtered.length > 0);
 
+  const revealObserver =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("in-view");
+                revealObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { rootMargin: "60px 0px" }
+        )
+      : null;
+
   filtered.forEach((item, index) => {
     const card = document.createElement("article");
     card.className = "media-card";
+    card.style.transitionDelay = `${Math.min(index % 12, 8) * 35}ms`;
     if (state.selectedIds.has(item.id)) card.classList.add("selected");
     card.tabIndex = 0;
 
@@ -501,6 +528,11 @@ function renderGallery() {
 
     card.appendChild(overlay);
     el.masonryGrid.appendChild(card);
+    if (revealObserver) {
+      revealObserver.observe(card);
+    } else {
+      card.classList.add("in-view");
+    }
   });
 }
 
