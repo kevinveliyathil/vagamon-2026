@@ -3,9 +3,11 @@
  * Supports:
  *  1. Google Drive API v3 (apiKey) — full EXIF dimensions, fast thumbnails, direct CORS media & download
  *  2. Google Apps Script Web App (appsScriptUrl) — zero API key needed
- *  3. Local Sample Gallery — fallback preview when neither is configured yet
+ *  3. Local manifest.json — pre-indexed Drive folder with zero API key needed
+ *  4. Local Sample Gallery — fallback preview when none of the above are configured yet
  */
 
+(() => {
 const STORAGE_KEY = "travel_vault_drive_override_v1";
 const DRIVE_API_BASE = "https://www.googleapis.com/drive/v3/files";
 const FOLDER_MIME = "application/vnd.google-apps.folder";
@@ -474,3 +476,4 @@ window.DriveApi = {
   clearLocalDriveOverride,
   loadMemories
 };
+})();

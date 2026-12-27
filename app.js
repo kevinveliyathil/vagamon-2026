@@ -1,3 +1,4 @@
+(() => {
 const {
   clearLocalDriveOverride,
   getEffectiveDriveConfig,
@@ -771,3 +772,4 @@ function showToast(message) {
 }
 
 init();
+})();
