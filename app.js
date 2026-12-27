@@ -4,18 +4,12 @@ const {
   loadMemories
 } = window.DriveApi;
 
-const BOOK_LAYOUTS = [
-  "layout-hero-mosaic",
-  "layout-editorial-trio",
-  "layout-polaroid-spread",
-  "layout-panorama-finish"
-];
+const POLAROID_TILTS = [-2.4, 1.8, -1.5, 2.2];
 
 const state = {
   mode: "demo",
   chapters: [],
-  viewMode: "book", // "book" | "grid"
-  bookPageIndex: 0, // 0 = cover, 1..N = photo spreads
+  bookPageIndex: 0, // 0 = closed cover, 1..N = open 2-page spreads
   bookTurnDir: "next",
   filter: "all", // "all" | "photo" | "video"
   sortOrder: "oldest", // "oldest" | "newest"
@@ -53,8 +47,6 @@ const el = {
   loadDemoFallbackBtn: document.getElementById("loadDemoFallbackBtn"),
 
   gallerySection: document.getElementById("gallerySection"),
-  modeBookBtn: document.getElementById("modeBookBtn"),
-  modeGridBtn: document.getElementById("modeGridBtn"),
   filterTabs: Array.from(document.querySelectorAll(".filter-tab")),
   sortSelect: document.getElementById("sortSelect"),
   searchInput: document.getElementById("searchInput"),
@@ -69,11 +61,6 @@ const el = {
   bookNextLabel: document.getElementById("bookNextLabel"),
   bookPageText: document.getElementById("bookPageText"),
   bookDots: document.getElementById("bookDots"),
-
-  gridStage: document.getElementById("gridStage"),
-  chapterTitle: document.getElementById("chapterTitle"),
-  gridQuote: document.getElementById("gridQuote"),
-  editorialGrid: document.getElementById("editorialGrid"),
 
   lightbox: document.getElementById("lightbox"),
   lightboxBackdrop: document.getElementById("lightboxBackdrop"),
@@ -116,15 +103,11 @@ function applySiteTextAndTheme() {
   const site = cfg.site || {};
   const book = cfg.book || {};
   if (site.footerNote) el.footerNote.textContent = site.footerNote;
-  if (book.tripName) el.chapterTitle.textContent = book.tripName;
-  if (book.coverQuote) el.gridQuote.textContent = `"${book.coverQuote}"`;
   document.title = `${book.title || "Friends Forever"} — ${book.tripName || "VAGAMON 2026"}`;
 
   const savedTheme = localStorage.getItem("travel_vault_theme_v2");
   const initialTheme = savedTheme || (cfg.ui && cfg.ui.defaultTheme) || "light";
   setTheme(initialTheme, false);
-
-  state.viewMode = (cfg.ui && cfg.ui.defaultView) || "book";
 }
 
 function setTheme(theme, persist = true) {
@@ -162,9 +145,6 @@ function bindEvents() {
     fetchAndRender(true);
   });
 
-  el.modeBookBtn.addEventListener("click", () => setViewMode("book"));
-  el.modeGridBtn.addEventListener("click", () => setViewMode("grid"));
-
   el.bookPrevBtn.addEventListener("click", () => turnBookPage(-1));
   el.bookNextBtn.addEventListener("click", () => turnBookPage(1));
 
@@ -172,34 +152,32 @@ function bindEvents() {
     tab.addEventListener("click", () => {
       state.filter = tab.dataset.filter;
       for (const t of el.filterTabs) t.classList.toggle("active", t === tab);
-      state.bookPageIndex = state.viewMode === "book" && state.bookPageIndex > 0 ? 1 : state.bookPageIndex;
-      renderView();
+      state.bookPageIndex = state.bookPageIndex > 0 ? 1 : 0;
+      renderBook();
     });
   }
 
   el.sortSelect.addEventListener("change", (e) => {
     state.sortOrder = e.target.value;
-    renderView();
+    renderBook();
   });
 
   el.searchInput.addEventListener("input", (e) => {
     state.search = e.target.value.trim().toLowerCase();
-    if (state.search && state.viewMode === "book" && state.bookPageIndex === 0) {
-      state.bookPageIndex = 1;
-    }
-    renderView();
+    if (state.search && state.bookPageIndex === 0) state.bookPageIndex = 1;
+    renderBook();
   });
 
   el.toggleSelectModeBtn.addEventListener("click", () => {
     state.selectMode = !state.selectMode;
     if (!state.selectMode) state.selectedIds.clear();
     updateSelectionUI();
-    renderView();
+    renderBook();
   });
 
   el.downloadSelectedBtn.addEventListener("click", downloadSelectedItems);
 
-  // Lightbox & Zoom Controls
+  // Lightbox & Smooth Zoom / Pan
   el.lbCloseBtn.addEventListener("click", closeLightbox);
   el.lightboxBackdrop.addEventListener("click", closeLightbox);
   el.lbPrevBtn.addEventListener("click", () => navigateLightbox(-1));
@@ -214,7 +192,6 @@ function bindEvents() {
     if (item) downloadOriginal(item, el.lbDownloadBtn, el.lbDownloadLabel);
   });
 
-  // Mouse wheel zoom inside Lightbox
   el.lightboxStage.addEventListener(
     "wheel",
     (e) => {
@@ -225,7 +202,6 @@ function bindEvents() {
     { passive: false }
   );
 
-  // Pointer drag-to-pan + click-to-toggle-zoom without accidental zoom when dragging
   el.lbPanLayer.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     state.isDragging = true;
@@ -267,7 +243,6 @@ function bindEvents() {
   el.lbPanLayer.addEventListener("pointerup", endPointer);
   el.lbPanLayer.addEventListener("pointercancel", endPointer);
 
-  // Keyboard navigation
   document.addEventListener("keydown", (e) => {
     if (!el.lightbox.classList.contains("hidden")) {
       if (e.key === "Escape") closeLightbox();
@@ -283,13 +258,10 @@ function bindEvents() {
       return;
     }
 
-    if (state.viewMode === "book") {
-      if (e.key === "ArrowRight") turnBookPage(1);
-      else if (e.key === "ArrowLeft") turnBookPage(-1);
-    }
+    if (e.key === "ArrowRight") turnBookPage(1);
+    else if (e.key === "ArrowLeft") turnBookPage(-1);
   });
 
-  // Mobile swipe in Lightbox (when not zoomed) & in Book Mode
   el.lightboxStage.addEventListener(
     "touchstart",
     (e) => {
@@ -349,22 +321,12 @@ async function fetchAndRender(forceDemo = false) {
     }
 
     el.gallerySection.classList.remove("hidden");
-    setViewMode(state.viewMode, false);
+    renderBook();
   } catch (err) {
     el.loadingState.classList.add("hidden");
     el.errorMessage.textContent = `${err.message}.`;
     el.errorState.classList.remove("hidden");
   }
-}
-
-function setViewMode(mode, shouldScroll = true) {
-  state.viewMode = mode;
-  el.modeBookBtn.classList.toggle("active", mode === "book");
-  el.modeGridBtn.classList.toggle("active", mode === "grid");
-  el.bookStage.classList.toggle("hidden", mode !== "book");
-  el.gridStage.classList.toggle("hidden", mode !== "grid");
-  renderView();
-  if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function computeFilteredItems() {
@@ -382,32 +344,9 @@ function computeFilteredItems() {
   return state.filteredItems;
 }
 
-function renderView() {
-  const items = computeFilteredItems();
-  el.emptyGallery.classList.toggle("hidden", items.length > 0 && true);
-  if (items.length === 0) {
-    el.emptyGallery.classList.remove("hidden");
-    el.bookStage.classList.add("hidden");
-    el.gridStage.classList.add("hidden");
-    return;
-  }
-
-  el.emptyGallery.classList.add("hidden");
-  el.bookStage.classList.toggle("hidden", state.viewMode !== "book");
-  el.gridStage.classList.toggle("hidden", state.viewMode !== "grid");
-
-  if (state.viewMode === "book") {
-    renderBookStage(items);
-  } else {
-    renderEditorialGrid(items);
-  }
-}
-
-/* ==================== FRIENDS FOREVER MEMORY BOOK ==================== */
-
 function getBookPageSize() {
   const cfg = window.MEMORIES_CONFIG || {};
-  return (cfg.book && cfg.book.photosPerPage) || 5;
+  return (cfg.book && cfg.book.photosPerPage) || 4;
 }
 
 function getTotalBookSpreads(items) {
@@ -422,7 +361,7 @@ function turnBookPage(delta) {
 
   state.bookTurnDir = delta > 0 ? "next" : "prev";
   state.bookPageIndex = next;
-  renderBookStage(items, true);
+  renderBook(true);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -430,17 +369,27 @@ function jumpToBookPage(pageIdx) {
   if (pageIdx === state.bookPageIndex) return;
   state.bookTurnDir = pageIdx > state.bookPageIndex ? "next" : "prev";
   state.bookPageIndex = pageIdx;
-  renderBookStage(state.filteredItems, true);
+  renderBook(true);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderBookStage(items, animateTurn = false) {
+function renderBook(animateTurn = false) {
+  const items = computeFilteredItems();
+  if (items.length === 0) {
+    el.emptyGallery.classList.remove("hidden");
+    el.bookViewport.innerHTML = "";
+    el.bookControls.classList.add("hidden");
+    return;
+  }
+
+  el.emptyGallery.classList.add("hidden");
+  el.bookControls.classList.remove("hidden");
+
   const totalSpreads = getTotalBookSpreads(items);
   if (state.bookPageIndex > totalSpreads) state.bookPageIndex = totalSpreads;
 
   el.bookViewport.classList.remove("turn-next", "turn-prev");
   if (animateTurn) {
-    // Trigger CSS 3D page-turn animation cleanly
     void el.bookViewport.offsetWidth;
     el.bookViewport.classList.add(state.bookTurnDir === "next" ? "turn-next" : "turn-prev");
   }
@@ -448,13 +397,13 @@ function renderBookStage(items, animateTurn = false) {
   el.bookViewport.innerHTML = "";
   if (state.bookPageIndex === 0) {
     el.bookViewport.appendChild(buildBookCoverNode(items, totalSpreads));
-    el.bookPageText.textContent = `Cover · ${totalSpreads} Pages`;
+    el.bookPageText.textContent = `Cover · ${totalSpreads} Spreads`;
     el.bookPrevBtn.disabled = true;
     el.bookNextBtn.disabled = false;
     el.bookNextLabel.textContent = "Open Book";
   } else {
     el.bookViewport.appendChild(buildBookSpreadNode(items, state.bookPageIndex, totalSpreads));
-    el.bookPageText.textContent = `Page ${state.bookPageIndex} of ${totalSpreads}`;
+    el.bookPageText.textContent = `Spread ${state.bookPageIndex} of ${totalSpreads}`;
     el.bookPrevBtn.disabled = false;
     el.bookNextBtn.disabled = state.bookPageIndex >= totalSpreads;
     el.bookNextLabel.textContent = state.bookPageIndex >= totalSpreads ? "End of Book" : "Next Page";
@@ -465,12 +414,34 @@ function renderBookStage(items, animateTurn = false) {
 
 function buildBookCoverNode(items, totalSpreads) {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
-  const totalBytes = items.reduce((acc, i) => acc + (i.sizeBytes || 0), 0);
-  const photoCount = items.filter((i) => i.type === "photo").length;
-  const videoCount = items.filter((i) => i.type === "video").length;
 
   const cover = document.createElement("article");
   cover.className = "book-cover-card";
+  cover.addEventListener("click", (e) => {
+    if (!e.target.closest("button")) turnBookPage(1);
+  });
+
+  const frame = document.createElement("div");
+  frame.className = "book-cover-frame";
+
+  const kicker = document.createElement("span");
+  kicker.className = "cover-kicker";
+  kicker.textContent = `✦ ${cfg.tripName || "VAGAMON 2026"} · ${totalSpreads} PAGES`;
+  frame.appendChild(kicker);
+
+  const titleBox = document.createElement("div");
+  titleBox.className = "cover-title-box";
+
+  const title = document.createElement("h1");
+  title.className = "cover-title";
+  title.textContent = cfg.title || "Friends Forever";
+  titleBox.appendChild(title);
+
+  const sub = document.createElement("p");
+  sub.className = "cover-trip-tag";
+  sub.textContent = `${items.length} Memories · Full Resolution`;
+  titleBox.appendChild(sub);
+  frame.appendChild(titleBox);
 
   const photoWrap = document.createElement("div");
   photoWrap.className = "cover-photo-wrap";
@@ -483,127 +454,193 @@ function buildBookCoverNode(items, totalSpreads) {
     if (items[0]) img.src = items[0].thumbnailUrl;
   };
   photoWrap.appendChild(img);
+  frame.appendChild(photoWrap);
 
-  const scrim = document.createElement("div");
-  scrim.className = "cover-photo-scrim";
-  photoWrap.appendChild(scrim);
-
-  const badge = document.createElement("span");
-  badge.className = "cover-photo-badge";
-  badge.textContent = cfg.tripName || "VAGAMON 2026";
-  photoWrap.appendChild(badge);
-  cover.appendChild(photoWrap);
-
-  const details = document.createElement("div");
-  details.className = "cover-details";
-
-  const kicker = document.createElement("span");
-  kicker.className = "cover-kicker";
-  kicker.textContent = "✦ Trip Memory Book";
-  details.appendChild(kicker);
-
-  const title = document.createElement("h1");
-  title.className = "cover-title";
-  title.textContent = cfg.title || "Friends Forever";
-  details.appendChild(title);
-
-  const tripTag = document.createElement("p");
-  tripTag.className = "cover-trip-tag";
-  tripTag.textContent = `${cfg.tripName || "VAGAMON 2026"} · ${totalSpreads} Story Pages`;
-  details.appendChild(tripTag);
-
-  const quote = document.createElement("blockquote");
+  const quote = document.createElement("p");
   quote.className = "cover-quote";
   quote.textContent = `"${cfg.coverQuote || "Good times and crazy friends make the best memories."}"`;
-  details.appendChild(quote);
-
-  const metaRow = document.createElement("div");
-  metaRow.className = "cover-meta-row";
-  const c1 = document.createElement("span");
-  c1.className = "cover-chip";
-  c1.textContent = `${photoCount} Photos${videoCount ? ` · ${videoCount} Videos` : ""}`;
-  metaRow.appendChild(c1);
-  if (totalBytes > 0) {
-    const c2 = document.createElement("span");
-    c2.className = "cover-chip";
-    c2.textContent = `${formatBytes(totalBytes)} Original`;
-    metaRow.appendChild(c2);
-  }
-  details.appendChild(metaRow);
-
-  const actions = document.createElement("div");
-  actions.className = "cover-actions";
+  frame.appendChild(quote);
 
   const openBtn = document.createElement("button");
   openBtn.type = "button";
-  openBtn.className = "btn-primary";
+  openBtn.className = "cover-open-btn";
   openBtn.textContent = "Open Memory Book →";
-  openBtn.addEventListener("click", () => turnBookPage(1));
-  actions.appendChild(openBtn);
+  openBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    turnBookPage(1);
+  });
+  frame.appendChild(openBtn);
 
-  const gridBtn = document.createElement("button");
-  gridBtn.type = "button";
-  gridBtn.className = "btn-secondary";
-  gridBtn.textContent = "Explore All Grids";
-  gridBtn.addEventListener("click", () => setViewMode("grid"));
-  actions.appendChild(gridBtn);
-
-  details.appendChild(actions);
-  cover.appendChild(details);
+  cover.appendChild(frame);
   return cover;
 }
 
-function buildBookSpreadNode(items, pageNum, totalSpreads) {
+function buildBookSpreadNode(items, spreadNum, totalSpreads) {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
   const quotes = Array.isArray(cfg.quotes) && cfg.quotes.length > 0
     ? cfg.quotes
-    : [{ title: "Friends Forever", quote: "Memories captured once, cherished forever." }];
-  const pageQuote = quotes[(pageNum - 1) % quotes.length];
+    : [{ chapter: "Friends Forever", quote: "Memories captured once, cherished forever." }];
+  const pageQuote = quotes[(spreadNum - 1) % quotes.length];
 
   const pageSize = getBookPageSize();
-  const start = (pageNum - 1) * pageSize;
-  const pageItems = items.slice(start, start + pageSize);
+  const start = (spreadNum - 1) * pageSize;
+  const spreadItems = items.slice(start, start + pageSize);
+  const splitAt = Math.ceil(spreadItems.length / 2);
+  const leftItems = spreadItems.slice(0, splitAt);
+  const rightItems = spreadItems.slice(splitAt);
+
+  const outer = document.createElement("div");
+  outer.className = "book-spread-outer";
 
   const spread = document.createElement("section");
   spread.className = "book-spread";
 
-  const header = document.createElement("div");
-  header.className = "spread-header";
+  // Left Page (Day/Chapter + Quote + Polaroids)
+  const leftPage = buildHalfPage({
+    items: leftItems,
+    globalOffset: start,
+    topLeft: pageQuote.chapter,
+    topRight: cfg.tripName || "VAGAMON 2026",
+    quoteText: pageQuote.quote,
+    pageNumber: spreadNum * 2 - 1,
+    footerRight: cfg.title || "Friends Forever"
+  });
+  spread.appendChild(leftPage);
 
-  const left = document.createElement("div");
-  const chapter = document.createElement("span");
-  chapter.className = "spread-chapter";
-  chapter.textContent = `${pageQuote.title} · ${cfg.tripName || "VAGAMON 2026"}`;
-  left.appendChild(chapter);
+  // Right Page (Polaroids + Next Story Hint)
+  const rightPage = buildHalfPage({
+    items: rightItems,
+    globalOffset: start + leftItems.length,
+    topLeft: cfg.title || "Friends Forever",
+    topRight: `${spreadItems.length} Frames`,
+    quoteText: null,
+    pageNumber: spreadNum * 2,
+    footerRight: `${spreadNum} / ${totalSpreads}`
+  });
+  spread.appendChild(rightPage);
 
-  const quote = document.createElement("p");
-  quote.className = "spread-quote";
-  quote.textContent = `"${pageQuote.quote}"`;
-  left.appendChild(quote);
-  header.appendChild(left);
+  outer.appendChild(spread);
+  return outer;
+}
 
-  const pageTag = document.createElement("span");
-  pageTag.className = "spread-page-num";
-  pageTag.textContent = `Page ${pageNum} / ${totalSpreads}`;
-  header.appendChild(pageTag);
-  spread.appendChild(header);
+function buildHalfPage({ items, globalOffset, topLeft, topRight, quoteText, pageNumber, footerRight }) {
+  const half = document.createElement("div");
+  half.className = "book-page-half";
 
-  const layoutClass = BOOK_LAYOUTS[(pageNum - 1) % BOOK_LAYOUTS.length];
-  const grid = document.createElement("div");
-  grid.className = `book-page-grid ${layoutClass}`;
-  if (pageItems.length <= 2) {
-    grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(260px, 1fr))";
+  const frame = document.createElement("div");
+  frame.className = "page-inner-frame";
+
+  const topMeta = document.createElement("div");
+  topMeta.className = "page-header-meta";
+
+  const leftTag = document.createElement("span");
+  leftTag.className = "page-chapter-label";
+  leftTag.textContent = topLeft;
+  topMeta.appendChild(leftTag);
+
+  const rightTag = document.createElement("span");
+  rightTag.className = "page-trip-label";
+  rightTag.textContent = topRight;
+  topMeta.appendChild(rightTag);
+  frame.appendChild(topMeta);
+
+  if (quoteText) {
+    const q = document.createElement("p");
+    q.className = "page-quote-banner";
+    q.textContent = `"${quoteText}"`;
+    frame.appendChild(q);
   }
 
-  pageItems.forEach((item, localIdx) => {
-    const globalIdx = start + localIdx;
-    const card = createMediaCard(item, globalIdx);
-    card.classList.add(`book-slot-${localIdx}`, "in-view");
+  const grid = document.createElement("div");
+  grid.className = "polaroid-grid";
+  if (items.length === 1) grid.classList.add("single-slot");
+
+  items.forEach((item, idx) => {
+    const card = createPolaroidCard(item, globalOffset + idx, idx);
     grid.appendChild(card);
   });
+  frame.appendChild(grid);
 
-  spread.appendChild(grid);
-  return spread;
+  const bottomMeta = document.createElement("div");
+  bottomMeta.className = "page-footer-num";
+  const pLeft = document.createElement("span");
+  pLeft.textContent = String(pageNumber).padStart(2, "0");
+  const pRight = document.createElement("span");
+  pRight.textContent = footerRight;
+  bottomMeta.appendChild(pLeft);
+  bottomMeta.appendChild(pRight);
+  frame.appendChild(bottomMeta);
+
+  half.appendChild(frame);
+  return half;
+}
+
+function createPolaroidCard(item, globalIndex, localIdx) {
+  const card = document.createElement("article");
+  card.className = "media-card polaroid-card";
+  card.style.setProperty("--tilt", `${POLAROID_TILTS[globalIndex % POLAROID_TILTS.length]}deg`);
+  card.style.setProperty("--delay", `${localIdx * 85}ms`);
+  if (state.selectedIds.has(item.id)) card.classList.add("selected");
+  card.tabIndex = 0;
+
+  card.addEventListener("click", (e) => {
+    if (e.target.closest(".quick-dl-btn")) return;
+    if (state.selectMode) toggleItemSelected(item.id, card);
+    else openLightbox(globalIndex);
+  });
+
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (state.selectMode) toggleItemSelected(item.id, card);
+      else openLightbox(globalIndex);
+    }
+  });
+
+  const imgWrap = document.createElement("div");
+  imgWrap.className = "polaroid-img-wrap";
+
+  const img = document.createElement("img");
+  img.className = "media-thumb";
+  img.src = item.thumbnailUrl;
+  img.alt = item.name;
+  img.loading = "lazy";
+  imgWrap.appendChild(img);
+
+  if (item.type === "video") {
+    const vBadge = document.createElement("span");
+    vBadge.className = "video-badge";
+    vBadge.textContent = item.durationMs ? `▶ ${formatDuration(item.durationMs)}` : "▶ Video";
+    imgWrap.appendChild(vBadge);
+  }
+
+  if (state.selectMode) {
+    const box = document.createElement("span");
+    box.className = "select-checkbox";
+    box.textContent = state.selectedIds.has(item.id) ? "✓" : "";
+    imgWrap.appendChild(box);
+  }
+
+  card.appendChild(imgWrap);
+
+  const caption = document.createElement("span");
+  caption.className = "polaroid-caption";
+  caption.textContent = `${item.name.replace(/\.[^.]+$/, "")}`;
+  card.appendChild(caption);
+
+  const dlBtn = document.createElement("button");
+  dlBtn.type = "button";
+  dlBtn.className = "quick-dl-btn";
+  dlBtn.title = "Download Original";
+  dlBtn.setAttribute("aria-label", `Download ${item.name}`);
+  dlBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+  dlBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    downloadOriginal(item);
+  });
+  card.appendChild(dlBtn);
+
+  return card;
 }
 
 function renderBookDots(totalSpreads) {
@@ -613,113 +650,11 @@ function renderBookDots(totalSpreads) {
     dot.type = "button";
     dot.className = "book-dot";
     if (p === state.bookPageIndex) dot.classList.add("active");
-    dot.setAttribute("aria-label", p === 0 ? "Book Cover" : `Page ${p}`);
-    dot.title = p === 0 ? "Cover" : `Page ${p}`;
+    dot.setAttribute("aria-label", p === 0 ? "Book Cover" : `Spread ${p}`);
+    dot.title = p === 0 ? "Cover" : `Spread ${p}`;
     dot.addEventListener("click", () => jumpToBookPage(p));
     el.bookDots.appendChild(dot);
   }
-}
-
-/* ==================== INSTAGRAM EDITORIAL BENTO GRID ==================== */
-
-function renderEditorialGrid(items) {
-  el.editorialGrid.innerHTML = "";
-
-  const revealObserver =
-    typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add("in-view");
-                revealObserver.unobserve(entry.target);
-              }
-            });
-          },
-          { rootMargin: "70px 0px" }
-        )
-      : null;
-
-  // Varied Instagram-style editorial span pattern
-  items.forEach((item, index) => {
-    const card = createMediaCard(item, index);
-    card.style.transitionDelay = `${Math.min(index % 10, 7) * 35}ms`;
-
-    const mod = index % 9;
-    if (mod === 0) card.classList.add("span-feature");
-    else if (mod === 4) card.classList.add("span-tall");
-    else if (mod === 7) card.classList.add("span-wide");
-
-    el.editorialGrid.appendChild(card);
-    if (revealObserver) revealObserver.observe(card);
-    else card.classList.add("in-view");
-  });
-}
-
-function createMediaCard(item, index) {
-  const card = document.createElement("article");
-  card.className = "media-card";
-  if (state.selectedIds.has(item.id)) card.classList.add("selected");
-  card.tabIndex = 0;
-
-  card.addEventListener("click", (e) => {
-    if (e.target.closest(".quick-dl-btn")) return;
-    if (state.selectMode) toggleItemSelected(item.id, card);
-    else openLightbox(index);
-  });
-
-  card.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      if (state.selectMode) toggleItemSelected(item.id, card);
-      else openLightbox(index);
-    }
-  });
-
-  const img = document.createElement("img");
-  img.className = "media-thumb";
-  img.src = item.thumbnailUrl;
-  img.alt = item.name;
-  img.loading = "lazy";
-  card.appendChild(img);
-
-  if (item.type === "video") {
-    const vBadge = document.createElement("span");
-    vBadge.className = "video-badge";
-    vBadge.textContent = item.durationMs ? `▶ ${formatDuration(item.durationMs)}` : "▶ Video";
-    card.appendChild(vBadge);
-  }
-
-  if (state.selectMode) {
-    const box = document.createElement("span");
-    box.className = "select-checkbox";
-    box.textContent = state.selectedIds.has(item.id) ? "✓" : "";
-    card.appendChild(box);
-  }
-
-  const overlay = document.createElement("div");
-  overlay.className = "media-overlay";
-
-  const resBadge = document.createElement("span");
-  resBadge.className = "media-res-badge";
-  const dims = item.width && item.height ? `${item.width}×${item.height}` : item.type.toUpperCase();
-  resBadge.textContent = item.sizeBytes ? `${dims} · ${formatBytes(item.sizeBytes)}` : dims;
-  overlay.appendChild(resBadge);
-
-  const dlBtn = document.createElement("button");
-  dlBtn.type = "button";
-  dlBtn.className = "quick-dl-btn";
-  dlBtn.title = "Download Original";
-  dlBtn.setAttribute("aria-label", `Download ${item.name}`);
-  dlBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-  dlBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    downloadOriginal(item);
-  });
-  overlay.appendChild(dlBtn);
-
-  card.appendChild(overlay);
-  return card;
 }
 
 function toggleItemSelected(id, cardEl) {
