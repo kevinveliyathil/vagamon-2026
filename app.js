@@ -124,7 +124,9 @@ function applySiteTextAndTheme() {
 }
 
 function bindEvents() {
-  el.brandHomeBtn.addEventListener("click", () => showChaptersHome());
+  el.brandHomeBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   el.backToChaptersBtn.addEventListener("click", () => showChaptersHome());
   el.viewAllMediaBtn.addEventListener("click", () => openChapter("__ALL__"));
 
@@ -245,7 +247,7 @@ async function fetchAndRender(forceDemo = false) {
   el.errorState.classList.add("hidden");
   el.chaptersSection.classList.add("hidden");
   el.gallerySection.classList.add("hidden");
-  el.heroSection.classList.remove("hidden");
+  el.heroSection.classList.add("hidden");
 
   try {
     const result = await loadMemories({ forceDemo });
@@ -263,9 +265,8 @@ async function fetchAndRender(forceDemo = false) {
       return;
     }
 
-    // If there is only 1 root chapter (no subfolders), open it directly or still show the cover card?
-    // Showing the cover card keeps Trip Chapters visible, and clicking opens the gallery!
-    showChaptersHome();
+    // Open directly into the scrollable gallery instead of a folder card
+    openChapter(state.chapters.length === 1 ? state.chapters[0].id : "__ALL__");
   } catch (err) {
     el.loadingState.classList.add("hidden");
     el.errorMessage.textContent = `${err.message}. Verify the Drive folder is shared as "Anyone with the link can view" and check your API key / Apps Script URL.`;
@@ -398,24 +399,14 @@ function getActiveItems() {
 }
 
 function renderChapterHeader() {
-  el.chapterTags.innerHTML = "";
+  const siteTitle =
+    (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.site && window.MEMORIES_CONFIG.site.title) ||
+    "VAGAMON 2026";
 
-  if (state.activeChapterId === "__ALL__") {
-    el.chapterTitle.textContent = "All Trip Memories";
-    el.chapterStory.textContent = "Every photo and video across all chapters, in full original resolution.";
-    addTag(`${state.chapters.length} Trip Chapters`);
-    return;
-  }
-
-  const ch = state.chapters.find((c) => c.id === state.activeChapterId);
-  if (!ch) return;
-
-  if (ch.date) addTag(ch.date);
-  if (ch.location) addTag(ch.location);
-  addTag(`${ch.items.length} items · ${formatBytes(ch.totalBytes)}`);
-
-  el.chapterTitle.textContent = ch.title;
-  el.chapterStory.textContent = ch.story;
+  el.backToChaptersBtn.classList.add("hidden");
+  el.chapterTags.classList.add("hidden");
+  el.chapterStory.classList.add("hidden");
+  el.chapterTitle.textContent = siteTitle;
 }
 
 function addTag(text) {

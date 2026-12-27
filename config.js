@@ -10,10 +10,10 @@
  */
 window.MEMORIES_CONFIG = {
   site: {
-    title: "Our Travel Vault",
-    tagline: "Every frame, untouched. Tap any memory to view and download at 100% original resolution.",
-    accentLabel: "Original Quality · Zero Compression",
-    footerNote: "Made for the crew · Stored on Google Drive in full resolution"
+    title: "VAGAMON 2026",
+    tagline: "",
+    accentLabel: "",
+    footerNote: "VAGAMON 2026 · Stored on Google Drive in full resolution"
   },
 
   googleDrive: {
@@ -27,8 +27,8 @@ window.MEMORIES_CONFIG = {
     appsScriptUrl: "",
 
     // Name used if you place photos/videos directly in the root folder instead of subfolders
-    rootTripTitle: "Vagamon 2026",
-    rootTripSubtitle: "Shared moments straight from the camera roll"
+    rootTripTitle: "VAGAMON 2026",
+    rootTripSubtitle: ""
   },
 
   /**

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Our Travel Vault — Full-Resolution Memories</title>
+  <title>VAGAMON 2026</title>
   <meta name="description" content="Browse trip chapters, relive moments, and download photos & videos in 100% original resolution." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,7 +18,7 @@
     <div class="topbar-inner">
       <button class="brand-btn" id="brandHomeBtn" type="button" aria-label="Go to all trip chapters">
         <span class="brand-mark" aria-hidden="true">✦</span>
-        <span class="brand-text" id="siteTitleNav">Our Travel Vault</span>
+        <span class="brand-text" id="siteTitleNav">VAGAMON 2026</span>
       </button>
 
       <div class="topbar-actions">
@@ -50,13 +50,13 @@
   </div>
 
   <main class="container">
-    <!-- Hero Section (Shown on Home / Chapters view) -->
-    <section class="hero" id="heroSection">
-      <p class="hero-eyebrow" id="heroEyebrow">Original Quality · Zero Compression</p>
-      <h1 class="hero-title" id="heroTitle">Our Travel Vault</h1>
-      <p class="hero-subtitle" id="heroSubtitle">Every frame, untouched. Tap any memory to view and download at 100% original resolution.</p>
+    <!-- Hero Section (Hidden when opening gallery directly) -->
+    <section class="hero hidden" id="heroSection">
+      <p class="hero-eyebrow hidden" id="heroEyebrow"></p>
+      <h1 class="hero-title" id="heroTitle">VAGAMON 2026</h1>
+      <p class="hero-subtitle hidden" id="heroSubtitle"></p>
 
-      <div class="stats-strip" id="statsStrip">
+      <div class="stats-strip hidden" id="statsStrip">
         <div class="stat-pill"><strong id="statTrips">0</strong><span>Trips</span></div>
         <div class="stat-pill"><strong id="statPhotos">0</strong><span>Photos</span></div>
         <div class="stat-pill"><strong id="statVideos">0</strong><span>Videos</span></div>
@@ -105,9 +105,9 @@
         </button>
 
         <div class="chapter-meta">
-          <div class="chapter-tags" id="chapterTags"></div>
-          <h2 class="chapter-title" id="chapterTitle">Trip Name</h2>
-          <p class="chapter-story" id="chapterStory"></p>
+          <div class="chapter-tags hidden" id="chapterTags"></div>
+          <h1 class="chapter-title" id="chapterTitle">VAGAMON 2026</h1>
+          <p class="chapter-story hidden" id="chapterStory"></p>
         </div>
 
         <div class="gallery-toolbar">
