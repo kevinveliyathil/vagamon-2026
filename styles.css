@@ -1195,35 +1195,68 @@ html, body {
 }
 
 @media (max-width: 900px) {
+  .container {
+    padding: 8px;
+    min-height: 100dvh;
+    height: 100dvh;
+  }
   .book-perspective {
-    padding: 0 4px;
+    padding: 0;
   }
   .book-edge-btn {
     display: none;
   }
   .book-cover-card {
-    height: auto;
-    min-height: calc(100dvh - 30px);
-    padding: 16px 14px 16px 28px;
+    width: 100%;
+    height: calc(100dvh - 16px);
+    min-height: 0;
+    padding: 12px 12px 12px 24px;
   }
   .book-cover-frame {
     grid-template-columns: 1fr;
-    gap: 16px;
+    grid-template-rows: minmax(0, 1.2fr) auto;
+    gap: 12px;
     padding: 14px;
+    height: 100%;
   }
   .cover-photo-wrap {
-    height: 260px;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+  .cover-right-col {
+    gap: 10px;
+    padding: 4px 6px;
   }
   .book-spread-outer {
-    height: auto;
-    min-height: calc(100dvh - 30px);
+    width: 100%;
+    height: calc(100dvh - 16px);
+    min-height: 0;
+    padding: 7px;
   }
   .book-spread {
+    width: 100%;
+    height: 100%;
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
   .book-spread::after {
-    display: none;
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 22px;
+    transform: translateY(-50%);
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.06) 35%,
+      rgba(0, 0, 0, 0.14) 50%,
+      rgba(0, 0, 0, 0.06) 65%,
+      transparent 100%
+    );
   }
   .real-flip-leaf {
     width: 100%;
@@ -1231,11 +1264,43 @@ html, body {
     transform-origin: left center !important;
   }
   .book-page-half {
-    padding: 10px;
-    min-height: 360px;
+    padding: 8px 10px;
+    min-height: 0;
+    height: 100%;
   }
   .page-inner-frame {
-    padding: 10px 12px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .page-quote-banner {
+    font-size: 1.12rem;
+  }
+  .polaroid-grid {
+    gap: 8px;
+  }
+  .polaroid-grid.page-grid-four-collage {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .media-card.polaroid-card {
+    padding: 5px 5px 12px;
+  }
+  .closing-content {
+    gap: 8px;
+    padding: 2px;
+  }
+  .closing-title {
+    font-size: 1.45rem;
+  }
+  .closing-message {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .closing-signoff {
+    font-size: 1.35rem;
+  }
+  .closing-highlights li {
+    font-size: 0.76rem;
   }
 }
 
@@ -1243,16 +1308,25 @@ html, body {
   .container {
     padding: 6px;
   }
+  .book-cover-card,
+  .book-spread-outer {
+    height: calc(100dvh - 12px);
+  }
   .quick-dl-btn {
-    opacity: 0.9;
+    opacity: 0.88;
+    width: 24px;
+    height: 24px;
+    right: 5px;
+    bottom: 5px;
   }
   .lightbox-stage {
-    padding: 8px 12px;
+    padding: 8px 10px;
   }
   .lb-nav {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
+    opacity: 0.65;
   }
-  .lb-prev { left: 8px; }
-  .lb-next { right: 8px; }
+  .lb-prev { left: 6px; }
+  .lb-next { right: 6px; }
 }
