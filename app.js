@@ -276,11 +276,52 @@ async function fetchAndRender(forceDemo = false) {
 
     // Open directly into the scrollable gallery instead of a folder card
     openChapter(state.chapters.length === 1 ? state.chapters[0].id : "__ALL__");
+    startAutoSyncLoop();
   } catch (err) {
     el.loadingState.classList.add("hidden");
     el.errorMessage.textContent = `${err.message}. Verify the Drive folder is shared as "Anyone with the link can view" and check your API key / Apps Script URL.`;
     el.errorState.classList.remove("hidden");
   }
+}
+
+let autoSyncTimer = null;
+
+function startAutoSyncLoop() {
+  if (autoSyncTimer) clearInterval(autoSyncTimer);
+  const cfgMs =
+    (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.ui && window.MEMORIES_CONFIG.ui.autoSyncIntervalMs) ||
+    30000;
+  const intervalMs = state.mode === "manifest" ? Math.max(cfgMs, 60000) : cfgMs;
+  if (state.mode === "demo") return;
+
+  autoSyncTimer = setInterval(async () => {
+    if (document.visibilityState !== "visible") return;
+    if (!el.lightbox.classList.contains("hidden")) return;
+
+    try {
+      const prevIds = new Set(state.chapters.flatMap((c) => c.items.map((i) => i.id)));
+      const next = await loadMemories();
+      const nextItems = next.chapters.flatMap((c) => c.items);
+      const addedCount = nextItems.filter((i) => !prevIds.has(i.id)).length;
+      const changed = addedCount > 0 || nextItems.length !== prevIds.size;
+      if (!changed || next.chapters.length === 0) return;
+
+      const scrollY = window.scrollY;
+      state.mode = next.mode;
+      state.chapters = next.chapters;
+      if (state.activeChapterId && !state.chapters.some((c) => c.id === state.activeChapterId) && state.activeChapterId !== "__ALL__") {
+        state.activeChapterId = state.chapters.length === 1 ? state.chapters[0].id : "__ALL__";
+      }
+      updateStats();
+      renderGallery();
+      window.scrollTo({ top: scrollY });
+      if (addedCount > 0) {
+        showToast(`${addedCount} new ${addedCount === 1 ? "memory" : "memories"} added`);
+      }
+    } catch {
+      // Silent retry on next interval
+    }
+  }, intervalMs);
 }
 
 function updateStats() {

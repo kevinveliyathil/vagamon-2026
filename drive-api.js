@@ -61,13 +61,25 @@ async function loadMemories({ forceDemo = false } = {}) {
   const cfg = getEffectiveDriveConfig();
 
   if (cfg.apiKey && cfg.folderId) {
-    const chapters = await loadViaDriveApi(cfg);
-    return { mode: "apiKey", chapters };
+    try {
+      const chapters = await loadViaDriveApi(cfg);
+      return { mode: "apiKey", chapters };
+    } catch (err) {
+      const fallback = await loadViaManifest(cfg);
+      if (fallback && fallback.length > 0) return { mode: "manifest", chapters: fallback };
+      throw err;
+    }
   }
 
   if (cfg.appsScriptUrl && cfg.folderId) {
-    const chapters = await loadViaAppsScript(cfg);
-    return { mode: "appsScript", chapters };
+    try {
+      const chapters = await loadViaAppsScript(cfg);
+      return { mode: "appsScript", chapters };
+    } catch (err) {
+      const fallback = await loadViaManifest(cfg);
+      if (fallback && fallback.length > 0) return { mode: "manifest", chapters: fallback };
+      throw err;
+    }
   }
 
   const manifestChapters = await loadViaManifest(cfg);
