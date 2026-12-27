@@ -1,53 +1,77 @@
 /**
- * Travel Memories — Site & Google Drive Configuration
- *
- * Pre-configured with your Google Drive folder ID.
- * To connect your live Drive photos & videos, fill in EITHER:
- *   1. `googleDrive.apiKey` (recommended — fast, read-only Google Cloud API key), OR
- *   2. `googleDrive.appsScriptUrl` (no API key needed — deploy `apps-script/Code.gs`).
- *
- * See README.md for the 2-minute setup & GitHub Pages deployment guide.
+ * Friends Forever — Vagamon 2026 Memory Book Configuration
  */
 window.MEMORIES_CONFIG = {
   site: {
-    title: "VAGAMON 2026",
-    tagline: "",
-    accentLabel: "",
-    footerNote: "VAGAMON 2026 · Stored on Google Drive in full resolution"
+    title: "Friends Forever",
+    subtitle: "VAGAMON 2026",
+    footerNote: "Friends Forever · Vagamon 2026 · Full-Resolution Memories"
+  },
+
+  book: {
+    title: "Friends Forever",
+    tripName: "VAGAMON 2026",
+    coverImage: "./book-cover.jpg",
+    coverQuote: "Good times and crazy friends make the best memories.",
+    photosPerPage: 5,
+    quotes: [
+      {
+        title: "Chapter I · Into the Mist",
+        quote: "Some journeys aren't measured in miles, but in laughs shared along the way."
+      },
+      {
+        title: "Chapter II · Winding Roads",
+        quote: "Friends forever means every wrong turn turns into the best story."
+      },
+      {
+        title: "Chapter III · Rolling Meadows",
+        quote: "Collect moments with the people who feel like home, wherever you go."
+      },
+      {
+        title: "Chapter IV · Pine Shadows",
+        quote: "Years from now, we'll look back at these frames and smile like it was yesterday."
+      },
+      {
+        title: "Chapter V · Golden Hour Crew",
+        quote: "No filter needed when the company is this real."
+      },
+      {
+        title: "Chapter VI · Hilltop Breeze",
+        quote: "Life is better when the whole squad is in the same frame."
+      },
+      {
+        title: "Chapter VII · Unscripted Joy",
+        quote: "The best shots are the ones where everyone forgot the camera was rolling."
+      },
+      {
+        title: "Chapter VIII · Echoes of Laughter",
+        quote: "Different paths ahead, same unforgettable Vagamon memories forever."
+      },
+      {
+        title: "Chapter IX · Above the Clouds",
+        quote: "True friendship is timeless—captured once, cherished forever."
+      },
+      {
+        title: "Chapter X · Forever Together",
+        quote: "Here's to every adventure we've lived and all the ones waiting next."
+      }
+    ]
   },
 
   googleDrive: {
-    // Extracted from: https://drive.google.com/drive/u/0/folders/1toIukf68pDOnyPGSZJMU91Yrb5V3ORJA
     folderId: "1toIukf68pDOnyPGSZJMU91Yrb5V3ORJA",
-
-    // Option A (Recommended): Paste your restricted Google Drive API v3 key here
     apiKey: "",
-
-    // Option B (No API Key): Paste your deployed Google Apps Script Web App URL here
     appsScriptUrl: "",
-
-    // Name used if you place photos/videos directly in the root folder instead of subfolders
     rootTripTitle: "VAGAMON 2026",
     rootTripSubtitle: ""
   },
 
-  /**
-   * Optional: Customize how specific Drive subfolder names appear as Trip Chapters.
-   * Match the exact folder name in Google Drive as the key.
-   */
-  tripOverrides: {
-    // Example:
-    // "Goa 2025": {
-    //   title: "Goa Sunsets & Scooters",
-    //   date: "Dec 2025",
-    //   location: "North Goa, India",
-    //   story: "Four days of beach shacks, late-night rides, and zero alarms."
-    // }
-  },
+  tripOverrides: {},
 
   ui: {
     defaultTheme: "light", // "dark" | "light"
+    defaultView: "book", // "book" | "grid"
     enableMultiSelectDownload: true,
-    maxInlineBlobDownloadMB: 85 // Files larger than this stream via native browser download
+    maxInlineBlobDownloadMB: 85
   }
 };

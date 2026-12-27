@@ -4,10 +4,19 @@ const {
   loadMemories
 } = window.DriveApi;
 
+const BOOK_LAYOUTS = [
+  "layout-hero-mosaic",
+  "layout-editorial-trio",
+  "layout-polaroid-spread",
+  "layout-panorama-finish"
+];
+
 const state = {
   mode: "demo",
   chapters: [],
-  activeChapterId: null, // null = chapters home, "__ALL__" = all media, or chapter.id
+  viewMode: "book", // "book" | "grid"
+  bookPageIndex: 0, // 0 = cover, 1..N = photo spreads
+  bookTurnDir: "next",
   filter: "all", // "all" | "photo" | "video"
   sortOrder: "oldest", // "oldest" | "newest"
   search: "",
@@ -15,62 +24,70 @@ const state = {
   selectedIds: new Set(),
   lightboxIndex: -1,
   filteredItems: [],
-  zoomed: false,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  isDragging: false,
+  didDrag: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  panStartX: 0,
+  panStartY: 0,
   touchStartX: 0
 };
 
 const el = {
-  siteTitleNav: document.getElementById("siteTitleNav"),
-  heroEyebrow: document.getElementById("heroEyebrow"),
-  heroTitle: document.getElementById("heroTitle"),
-  heroSubtitle: document.getElementById("heroSubtitle"),
+  floatingMotes: document.getElementById("floatingMotes"),
   footerNote: document.getElementById("footerNote"),
-  brandHomeBtn: document.getElementById("brandHomeBtn"),
   themeToggleBtn: document.getElementById("themeToggleBtn"),
+  themeLabel: document.getElementById("themeLabel"),
 
   statusBanner: document.getElementById("statusBanner"),
   statusBannerMsg: document.getElementById("statusBannerMsg"),
   dismissBannerBtn: document.getElementById("dismissBannerBtn"),
 
-  heroSection: document.getElementById("heroSection"),
-  statTrips: document.getElementById("statTrips"),
-  statPhotos: document.getElementById("statPhotos"),
-  statVideos: document.getElementById("statVideos"),
-  statSize: document.getElementById("statSize"),
-
   loadingState: document.getElementById("loadingState"),
-  loadingText: document.getElementById("loadingText"),
   errorState: document.getElementById("errorState"),
   errorMessage: document.getElementById("errorMessage"),
   retryLoadBtn: document.getElementById("retryLoadBtn"),
   loadDemoFallbackBtn: document.getElementById("loadDemoFallbackBtn"),
 
-  chaptersSection: document.getElementById("chaptersSection"),
-  chaptersGrid: document.getElementById("chaptersGrid"),
-  viewAllMediaBtn: document.getElementById("viewAllMediaBtn"),
-
   gallerySection: document.getElementById("gallerySection"),
-  backToChaptersBtn: document.getElementById("backToChaptersBtn"),
-  chapterTags: document.getElementById("chapterTags"),
-  chapterTitle: document.getElementById("chapterTitle"),
-  chapterStory: document.getElementById("chapterStory"),
+  modeBookBtn: document.getElementById("modeBookBtn"),
+  modeGridBtn: document.getElementById("modeGridBtn"),
   filterTabs: Array.from(document.querySelectorAll(".filter-tab")),
   sortSelect: document.getElementById("sortSelect"),
   searchInput: document.getElementById("searchInput"),
   toggleSelectModeBtn: document.getElementById("toggleSelectModeBtn"),
   downloadSelectedBtn: document.getElementById("downloadSelectedBtn"),
   emptyGallery: document.getElementById("emptyGallery"),
-  masonryGrid: document.getElementById("masonryGrid"),
+
+  bookStage: document.getElementById("bookStage"),
+  bookViewport: document.getElementById("bookViewport"),
+  bookPrevBtn: document.getElementById("bookPrevBtn"),
+  bookNextBtn: document.getElementById("bookNextBtn"),
+  bookNextLabel: document.getElementById("bookNextLabel"),
+  bookPageText: document.getElementById("bookPageText"),
+  bookDots: document.getElementById("bookDots"),
+
+  gridStage: document.getElementById("gridStage"),
+  chapterTitle: document.getElementById("chapterTitle"),
+  gridQuote: document.getElementById("gridQuote"),
+  editorialGrid: document.getElementById("editorialGrid"),
 
   lightbox: document.getElementById("lightbox"),
   lightboxBackdrop: document.getElementById("lightboxBackdrop"),
   lightboxCounter: document.getElementById("lightboxCounter"),
-  lbZoomBtn: document.getElementById("lbZoomBtn"),
+  zoomControls: document.getElementById("zoomControls"),
+  lbZoomOutBtn: document.getElementById("lbZoomOutBtn"),
+  lbZoomResetBtn: document.getElementById("lbZoomResetBtn"),
+  lbZoomInBtn: document.getElementById("lbZoomInBtn"),
   lbCloseBtn: document.getElementById("lbCloseBtn"),
   lbPrevBtn: document.getElementById("lbPrevBtn"),
   lbNextBtn: document.getElementById("lbNextBtn"),
   lightboxStage: document.getElementById("lightboxStage"),
   lbMediaLoader: document.getElementById("lbMediaLoader"),
+  lbPanLayer: document.getElementById("lbPanLayer"),
   lbImage: document.getElementById("lbImage"),
   lbVideo: document.getElementById("lbVideo"),
   lbEmbed: document.getElementById("lbEmbed"),
@@ -89,6 +106,7 @@ let toastTimer = null;
 
 function init() {
   applySiteTextAndTheme();
+  spawnFloatingMotes();
   bindEvents();
   fetchAndRender();
 }
@@ -96,82 +114,158 @@ function init() {
 function applySiteTextAndTheme() {
   const cfg = window.MEMORIES_CONFIG || {};
   const site = cfg.site || {};
-  if (site.title) {
-    el.siteTitleNav.textContent = site.title;
-    el.heroTitle.textContent = site.title;
-    document.title = `${site.title} — Full-Resolution Memories`;
-  }
-  if (site.tagline) el.heroSubtitle.textContent = site.tagline;
-  if (site.accentLabel) el.heroEyebrow.textContent = site.accentLabel;
+  const book = cfg.book || {};
   if (site.footerNote) el.footerNote.textContent = site.footerNote;
+  if (book.tripName) el.chapterTitle.textContent = book.tripName;
+  if (book.coverQuote) el.gridQuote.textContent = `"${book.coverQuote}"`;
+  document.title = `${book.title || "Friends Forever"} — ${book.tripName || "VAGAMON 2026"}`;
 
   const savedTheme = localStorage.getItem("travel_vault_theme_v2");
   const initialTheme = savedTheme || (cfg.ui && cfg.ui.defaultTheme) || "light";
-  document.documentElement.setAttribute("data-theme", initialTheme);
+  setTheme(initialTheme, false);
+
+  state.viewMode = (cfg.ui && cfg.ui.defaultView) || "book";
+}
+
+function setTheme(theme, persist = true) {
+  document.documentElement.setAttribute("data-theme", theme);
+  if (el.themeLabel) el.themeLabel.textContent = theme === "dark" ? "Light" : "Dark";
+  if (persist) localStorage.setItem("travel_vault_theme_v2", theme);
+}
+
+function spawnFloatingMotes() {
+  if (!el.floatingMotes) return;
+  el.floatingMotes.innerHTML = "";
+  for (let i = 0; i < 14; i++) {
+    const mote = document.createElement("span");
+    mote.className = "mote";
+    const size = 6 + (i % 5) * 4;
+    mote.style.width = `${size}px`;
+    mote.style.height = `${size}px`;
+    mote.style.left = `${(i * 7.3) % 96}%`;
+    mote.style.animationDuration = `${14 + (i % 6) * 4}s`;
+    mote.style.animationDelay = `-${(i * 2.7) % 18}s`;
+    el.floatingMotes.appendChild(mote);
+  }
 }
 
 function bindEvents() {
-  el.brandHomeBtn.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-  el.backToChaptersBtn.addEventListener("click", () => showChaptersHome());
-  el.viewAllMediaBtn.addEventListener("click", () => openChapter("__ALL__"));
-
   el.themeToggleBtn.addEventListener("click", () => {
     const current = document.documentElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("travel_vault_theme_v2", next);
+    setTheme(current === "dark" ? "light" : "dark", true);
   });
 
   el.dismissBannerBtn.addEventListener("click", () => el.statusBanner.classList.add("hidden"));
-
   el.retryLoadBtn.addEventListener("click", fetchAndRender);
   el.loadDemoFallbackBtn.addEventListener("click", () => {
     clearLocalDriveOverride();
     fetchAndRender(true);
   });
 
+  el.modeBookBtn.addEventListener("click", () => setViewMode("book"));
+  el.modeGridBtn.addEventListener("click", () => setViewMode("grid"));
+
+  el.bookPrevBtn.addEventListener("click", () => turnBookPage(-1));
+  el.bookNextBtn.addEventListener("click", () => turnBookPage(1));
+
   for (const tab of el.filterTabs) {
     tab.addEventListener("click", () => {
       state.filter = tab.dataset.filter;
       for (const t of el.filterTabs) t.classList.toggle("active", t === tab);
-      renderGallery();
+      state.bookPageIndex = state.viewMode === "book" && state.bookPageIndex > 0 ? 1 : state.bookPageIndex;
+      renderView();
     });
   }
 
-  if (el.sortSelect) {
-    el.sortSelect.addEventListener("change", (e) => {
-      state.sortOrder = e.target.value;
-      renderGallery();
-    });
-  }
+  el.sortSelect.addEventListener("change", (e) => {
+    state.sortOrder = e.target.value;
+    renderView();
+  });
 
   el.searchInput.addEventListener("input", (e) => {
     state.search = e.target.value.trim().toLowerCase();
-    renderGallery();
+    if (state.search && state.viewMode === "book" && state.bookPageIndex === 0) {
+      state.bookPageIndex = 1;
+    }
+    renderView();
   });
 
   el.toggleSelectModeBtn.addEventListener("click", () => {
     state.selectMode = !state.selectMode;
     if (!state.selectMode) state.selectedIds.clear();
     updateSelectionUI();
-    renderGallery();
+    renderView();
   });
 
   el.downloadSelectedBtn.addEventListener("click", downloadSelectedItems);
 
-  // Lightbox events
+  // Lightbox & Zoom Controls
   el.lbCloseBtn.addEventListener("click", closeLightbox);
   el.lightboxBackdrop.addEventListener("click", closeLightbox);
   el.lbPrevBtn.addEventListener("click", () => navigateLightbox(-1));
   el.lbNextBtn.addEventListener("click", () => navigateLightbox(1));
-  el.lbZoomBtn.addEventListener("click", toggleZoom);
-  el.lbImage.addEventListener("click", toggleZoom);
+
+  el.lbZoomInBtn.addEventListener("click", () => stepZoom(0.55));
+  el.lbZoomOutBtn.addEventListener("click", () => stepZoom(-0.55));
+  el.lbZoomResetBtn.addEventListener("click", () => resetZoom());
+
   el.lbDownloadBtn.addEventListener("click", () => {
     const item = state.filteredItems[state.lightboxIndex];
     if (item) downloadOriginal(item, el.lbDownloadBtn, el.lbDownloadLabel);
   });
+
+  // Mouse wheel zoom inside Lightbox
+  el.lightboxStage.addEventListener(
+    "wheel",
+    (e) => {
+      if (el.lightbox.classList.contains("hidden") || el.lbPanLayer.classList.contains("hidden")) return;
+      e.preventDefault();
+      stepZoom(e.deltaY < 0 ? 0.3 : -0.3);
+    },
+    { passive: false }
+  );
+
+  // Pointer drag-to-pan + click-to-toggle-zoom without accidental zoom when dragging
+  el.lbPanLayer.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    state.isDragging = true;
+    state.didDrag = false;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.panStartX = state.panX;
+    state.panStartY = state.panY;
+    if (state.zoom > 1) {
+      el.lbPanLayer.classList.add("is-dragging");
+      el.lbPanLayer.setPointerCapture(e.pointerId);
+    }
+  });
+
+  el.lbPanLayer.addEventListener("pointermove", (e) => {
+    if (!state.isDragging) return;
+    const dx = e.clientX - state.dragStartX;
+    const dy = e.clientY - state.dragStartY;
+    if (Math.hypot(dx, dy) > 5) state.didDrag = true;
+    if (state.zoom > 1 && state.didDrag) {
+      state.panX = state.panStartX + dx;
+      state.panY = state.panStartY + dy;
+      applyZoomTransform(false);
+    }
+  });
+
+  const endPointer = (e) => {
+    if (!state.isDragging) return;
+    state.isDragging = false;
+    el.lbPanLayer.classList.remove("is-dragging");
+    if (el.lbPanLayer.hasPointerCapture && el.lbPanLayer.hasPointerCapture(e.pointerId)) {
+      el.lbPanLayer.releasePointerCapture(e.pointerId);
+    }
+    if (!state.didDrag && e.target === el.lbImage) {
+      if (state.zoom > 1.05) resetZoom();
+      else setZoom(2.1);
+    }
+  };
+  el.lbPanLayer.addEventListener("pointerup", endPointer);
+  el.lbPanLayer.addEventListener("pointercancel", endPointer);
 
   // Keyboard navigation
   document.addEventListener("keydown", (e) => {
@@ -179,14 +273,23 @@ function bindEvents() {
       if (e.key === "Escape") closeLightbox();
       else if (e.key === "ArrowLeft") navigateLightbox(-1);
       else if (e.key === "ArrowRight") navigateLightbox(1);
+      else if (e.key === "+" || e.key === "=") stepZoom(0.5);
+      else if (e.key === "-" || e.key === "_") stepZoom(-0.5);
+      else if (e.key === "0") resetZoom();
       else if (e.key.toLowerCase() === "d") {
         const item = state.filteredItems[state.lightboxIndex];
         if (item) downloadOriginal(item, el.lbDownloadBtn, el.lbDownloadLabel);
       }
+      return;
+    }
+
+    if (state.viewMode === "book") {
+      if (e.key === "ArrowRight") turnBookPage(1);
+      else if (e.key === "ArrowLeft") turnBookPage(-1);
     }
   });
 
-  // Mobile swipe navigation inside lightbox
+  // Mobile swipe in Lightbox (when not zoomed) & in Book Mode
   el.lightboxStage.addEventListener(
     "touchstart",
     (e) => {
@@ -197,11 +300,25 @@ function bindEvents() {
   el.lightboxStage.addEventListener(
     "touchend",
     (e) => {
-      if (state.zoomed) return;
+      if (state.zoom > 1.05) return;
       const dx = e.changedTouches[0].screenX - state.touchStartX;
-      if (Math.abs(dx) > 55) {
-        navigateLightbox(dx > 0 ? -1 : 1);
-      }
+      if (Math.abs(dx) > 55) navigateLightbox(dx > 0 ? -1 : 1);
+    },
+    { passive: true }
+  );
+
+  el.bookViewport.addEventListener(
+    "touchstart",
+    (e) => {
+      state.touchStartX = e.changedTouches[0].screenX;
+    },
+    { passive: true }
+  );
+  el.bookViewport.addEventListener(
+    "touchend",
+    (e) => {
+      const dx = e.changedTouches[0].screenX - state.touchStartX;
+      if (Math.abs(dx) > 65) turnBookPage(dx > 0 ? -1 : 1);
     },
     { passive: true }
   );
@@ -210,28 +327,29 @@ function bindEvents() {
 async function fetchAndRender(forceDemo = false) {
   el.loadingState.classList.remove("hidden");
   el.errorState.classList.add("hidden");
-  el.chaptersSection.classList.add("hidden");
   el.gallerySection.classList.add("hidden");
-  el.heroSection.classList.add("hidden");
 
   try {
     const result = await loadMemories({ forceDemo });
     state.mode = result.mode;
     state.chapters = result.chapters;
-
     el.loadingState.classList.add("hidden");
-    updateStats();
-    updateBanner();
+
+    if (state.mode === "demo") {
+      el.statusBannerMsg.textContent = "Previewing sample memories.";
+      el.statusBanner.classList.remove("hidden");
+    } else {
+      el.statusBanner.classList.add("hidden");
+    }
 
     if (state.chapters.length === 0) {
-      el.errorMessage.textContent =
-        "The connected Google Drive folder is accessible, but no photos or videos were found inside it yet.";
+      el.errorMessage.textContent = "No photos or videos found yet.";
       el.errorState.classList.remove("hidden");
       return;
     }
 
-    // Open directly into the scrollable gallery instead of a folder card
-    openChapter(state.chapters.length === 1 ? state.chapters[0].id : "__ALL__");
+    el.gallerySection.classList.remove("hidden");
+    setViewMode(state.viewMode, false);
   } catch (err) {
     el.loadingState.classList.add("hidden");
     el.errorMessage.textContent = `${err.message}.`;
@@ -239,150 +357,18 @@ async function fetchAndRender(forceDemo = false) {
   }
 }
 
-function updateStats() {
-  let photos = 0;
-  let videos = 0;
-  let bytes = 0;
-  for (const ch of state.chapters) {
-    photos += ch.photoCount;
-    videos += ch.videoCount;
-    bytes += ch.totalBytes;
-  }
-  el.statTrips.textContent = String(state.chapters.length);
-  el.statPhotos.textContent = String(photos);
-  el.statVideos.textContent = String(videos);
-  el.statSize.textContent = formatBytes(bytes);
+function setViewMode(mode, shouldScroll = true) {
+  state.viewMode = mode;
+  el.modeBookBtn.classList.toggle("active", mode === "book");
+  el.modeGridBtn.classList.toggle("active", mode === "grid");
+  el.bookStage.classList.toggle("hidden", mode !== "book");
+  el.gridStage.classList.toggle("hidden", mode !== "grid");
+  renderView();
+  if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function updateBanner() {
-  if (state.mode === "demo") {
-    el.statusBannerMsg.textContent =
-      "Previewing sample memories. Click 'Connect Drive Folder' to load your real photos & videos at 100% resolution.";
-    el.statusBanner.classList.remove("hidden");
-  } else {
-    el.statusBanner.classList.add("hidden");
-  }
-}
-
-function showChaptersHome() {
-  state.activeChapterId = null;
-  state.selectMode = false;
-  state.selectedIds.clear();
-  el.heroSection.classList.remove("hidden");
-  el.chaptersSection.classList.remove("hidden");
-  el.gallerySection.classList.add("hidden");
-  renderChaptersGrid();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function renderChaptersGrid() {
-  el.chaptersGrid.innerHTML = "";
-
-  for (const ch of state.chapters) {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "chapter-card";
-    card.addEventListener("click", () => openChapter(ch.id));
-
-    const img = document.createElement("img");
-    img.className = "chapter-card-cover";
-    img.src = ch.coverUrl;
-    img.alt = ch.title;
-    img.loading = "lazy";
-    card.appendChild(img);
-
-    const scrim = document.createElement("div");
-    scrim.className = "chapter-card-scrim";
-    card.appendChild(scrim);
-
-    const badges = document.createElement("div");
-    badges.className = "chapter-card-badges";
-
-    const countBadge = document.createElement("span");
-    countBadge.className = "chapter-badge";
-    countBadge.textContent = `${ch.photoCount} photos${ch.videoCount ? ` · ${ch.videoCount} videos` : ""}`;
-    badges.appendChild(countBadge);
-
-    if (ch.totalBytes > 0) {
-      const sizeBadge = document.createElement("span");
-      sizeBadge.className = "chapter-badge";
-      sizeBadge.textContent = formatBytes(ch.totalBytes);
-      badges.appendChild(sizeBadge);
-    }
-    card.appendChild(badges);
-
-    const content = document.createElement("div");
-    content.className = "chapter-card-content";
-
-    if (ch.date || ch.location) {
-      const meta = document.createElement("span");
-      meta.className = "chapter-card-date";
-      meta.textContent = [ch.date, ch.location].filter(Boolean).join(" · ");
-      content.appendChild(meta);
-    }
-
-    const title = document.createElement("h3");
-    title.className = "chapter-card-title";
-    title.textContent = ch.title;
-    content.appendChild(title);
-
-    const sub = document.createElement("p");
-    sub.className = "chapter-card-subtitle";
-    sub.textContent = ch.story;
-    content.appendChild(sub);
-
-    card.appendChild(content);
-    el.chaptersGrid.appendChild(card);
-  }
-}
-
-function openChapter(chapterId) {
-  state.activeChapterId = chapterId;
-  state.filter = "all";
-  state.search = "";
-  state.selectMode = false;
-  state.selectedIds.clear();
-  el.searchInput.value = "";
-  for (const t of el.filterTabs) t.classList.toggle("active", t.dataset.filter === "all");
-
-  el.heroSection.classList.add("hidden");
-  el.chaptersSection.classList.add("hidden");
-  el.gallerySection.classList.remove("hidden");
-
-  renderChapterHeader();
-  updateSelectionUI();
-  renderGallery();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function getActiveItems() {
-  if (state.activeChapterId === "__ALL__") {
-    return state.chapters.flatMap((c) => c.items);
-  }
-  const ch = state.chapters.find((c) => c.id === state.activeChapterId);
-  return ch ? ch.items : [];
-}
-
-function renderChapterHeader() {
-  const siteTitle =
-    (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.site && window.MEMORIES_CONFIG.site.title) ||
-    "VAGAMON 2026";
-
-  el.backToChaptersBtn.classList.add("hidden");
-  el.chapterTags.classList.add("hidden");
-  el.chapterStory.classList.add("hidden");
-  el.chapterTitle.textContent = siteTitle;
-}
-
-function addTag(text) {
-  const span = document.createElement("span");
-  span.className = "chapter-tag";
-  span.textContent = text;
-  el.chapterTags.appendChild(span);
-}
-
-function renderGallery() {
-  const allItems = getActiveItems();
+function computeFilteredItems() {
+  const allItems = state.chapters.flatMap((c) => c.items);
   const filteredBase = allItems.filter((item) => {
     if (state.filter !== "all" && item.type !== state.filter) return false;
     if (state.search) {
@@ -392,11 +378,252 @@ function renderGallery() {
     return true;
   });
 
-  const filtered = state.sortOrder === "newest" ? [...filteredBase].reverse() : filteredBase;
+  state.filteredItems = state.sortOrder === "newest" ? [...filteredBase].reverse() : filteredBase;
+  return state.filteredItems;
+}
 
-  state.filteredItems = filtered;
-  el.masonryGrid.innerHTML = "";
-  el.emptyGallery.classList.toggle("hidden", filtered.length > 0);
+function renderView() {
+  const items = computeFilteredItems();
+  el.emptyGallery.classList.toggle("hidden", items.length > 0 && true);
+  if (items.length === 0) {
+    el.emptyGallery.classList.remove("hidden");
+    el.bookStage.classList.add("hidden");
+    el.gridStage.classList.add("hidden");
+    return;
+  }
+
+  el.emptyGallery.classList.add("hidden");
+  el.bookStage.classList.toggle("hidden", state.viewMode !== "book");
+  el.gridStage.classList.toggle("hidden", state.viewMode !== "grid");
+
+  if (state.viewMode === "book") {
+    renderBookStage(items);
+  } else {
+    renderEditorialGrid(items);
+  }
+}
+
+/* ==================== FRIENDS FOREVER MEMORY BOOK ==================== */
+
+function getBookPageSize() {
+  const cfg = window.MEMORIES_CONFIG || {};
+  return (cfg.book && cfg.book.photosPerPage) || 5;
+}
+
+function getTotalBookSpreads(items) {
+  return Math.max(1, Math.ceil(items.length / getBookPageSize()));
+}
+
+function turnBookPage(delta) {
+  const items = state.filteredItems;
+  const maxPage = getTotalBookSpreads(items);
+  const next = state.bookPageIndex + delta;
+  if (next < 0 || next > maxPage) return;
+
+  state.bookTurnDir = delta > 0 ? "next" : "prev";
+  state.bookPageIndex = next;
+  renderBookStage(items, true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function jumpToBookPage(pageIdx) {
+  if (pageIdx === state.bookPageIndex) return;
+  state.bookTurnDir = pageIdx > state.bookPageIndex ? "next" : "prev";
+  state.bookPageIndex = pageIdx;
+  renderBookStage(state.filteredItems, true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderBookStage(items, animateTurn = false) {
+  const totalSpreads = getTotalBookSpreads(items);
+  if (state.bookPageIndex > totalSpreads) state.bookPageIndex = totalSpreads;
+
+  el.bookViewport.classList.remove("turn-next", "turn-prev");
+  if (animateTurn) {
+    // Trigger CSS 3D page-turn animation cleanly
+    void el.bookViewport.offsetWidth;
+    el.bookViewport.classList.add(state.bookTurnDir === "next" ? "turn-next" : "turn-prev");
+  }
+
+  el.bookViewport.innerHTML = "";
+  if (state.bookPageIndex === 0) {
+    el.bookViewport.appendChild(buildBookCoverNode(items, totalSpreads));
+    el.bookPageText.textContent = `Cover · ${totalSpreads} Pages`;
+    el.bookPrevBtn.disabled = true;
+    el.bookNextBtn.disabled = false;
+    el.bookNextLabel.textContent = "Open Book";
+  } else {
+    el.bookViewport.appendChild(buildBookSpreadNode(items, state.bookPageIndex, totalSpreads));
+    el.bookPageText.textContent = `Page ${state.bookPageIndex} of ${totalSpreads}`;
+    el.bookPrevBtn.disabled = false;
+    el.bookNextBtn.disabled = state.bookPageIndex >= totalSpreads;
+    el.bookNextLabel.textContent = state.bookPageIndex >= totalSpreads ? "End of Book" : "Next Page";
+  }
+
+  renderBookDots(totalSpreads);
+}
+
+function buildBookCoverNode(items, totalSpreads) {
+  const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
+  const totalBytes = items.reduce((acc, i) => acc + (i.sizeBytes || 0), 0);
+  const photoCount = items.filter((i) => i.type === "photo").length;
+  const videoCount = items.filter((i) => i.type === "video").length;
+
+  const cover = document.createElement("article");
+  cover.className = "book-cover-card";
+
+  const photoWrap = document.createElement("div");
+  photoWrap.className = "cover-photo-wrap";
+
+  const img = document.createElement("img");
+  img.className = "cover-photo-img";
+  img.src = cfg.coverImage || items[0].thumbnailUrl;
+  img.alt = `${cfg.title || "Friends Forever"} Cover`;
+  img.onerror = () => {
+    if (items[0]) img.src = items[0].thumbnailUrl;
+  };
+  photoWrap.appendChild(img);
+
+  const scrim = document.createElement("div");
+  scrim.className = "cover-photo-scrim";
+  photoWrap.appendChild(scrim);
+
+  const badge = document.createElement("span");
+  badge.className = "cover-photo-badge";
+  badge.textContent = cfg.tripName || "VAGAMON 2026";
+  photoWrap.appendChild(badge);
+  cover.appendChild(photoWrap);
+
+  const details = document.createElement("div");
+  details.className = "cover-details";
+
+  const kicker = document.createElement("span");
+  kicker.className = "cover-kicker";
+  kicker.textContent = "✦ Trip Memory Book";
+  details.appendChild(kicker);
+
+  const title = document.createElement("h1");
+  title.className = "cover-title";
+  title.textContent = cfg.title || "Friends Forever";
+  details.appendChild(title);
+
+  const tripTag = document.createElement("p");
+  tripTag.className = "cover-trip-tag";
+  tripTag.textContent = `${cfg.tripName || "VAGAMON 2026"} · ${totalSpreads} Story Pages`;
+  details.appendChild(tripTag);
+
+  const quote = document.createElement("blockquote");
+  quote.className = "cover-quote";
+  quote.textContent = `"${cfg.coverQuote || "Good times and crazy friends make the best memories."}"`;
+  details.appendChild(quote);
+
+  const metaRow = document.createElement("div");
+  metaRow.className = "cover-meta-row";
+  const c1 = document.createElement("span");
+  c1.className = "cover-chip";
+  c1.textContent = `${photoCount} Photos${videoCount ? ` · ${videoCount} Videos` : ""}`;
+  metaRow.appendChild(c1);
+  if (totalBytes > 0) {
+    const c2 = document.createElement("span");
+    c2.className = "cover-chip";
+    c2.textContent = `${formatBytes(totalBytes)} Original`;
+    metaRow.appendChild(c2);
+  }
+  details.appendChild(metaRow);
+
+  const actions = document.createElement("div");
+  actions.className = "cover-actions";
+
+  const openBtn = document.createElement("button");
+  openBtn.type = "button";
+  openBtn.className = "btn-primary";
+  openBtn.textContent = "Open Memory Book →";
+  openBtn.addEventListener("click", () => turnBookPage(1));
+  actions.appendChild(openBtn);
+
+  const gridBtn = document.createElement("button");
+  gridBtn.type = "button";
+  gridBtn.className = "btn-secondary";
+  gridBtn.textContent = "Explore All Grids";
+  gridBtn.addEventListener("click", () => setViewMode("grid"));
+  actions.appendChild(gridBtn);
+
+  details.appendChild(actions);
+  cover.appendChild(details);
+  return cover;
+}
+
+function buildBookSpreadNode(items, pageNum, totalSpreads) {
+  const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
+  const quotes = Array.isArray(cfg.quotes) && cfg.quotes.length > 0
+    ? cfg.quotes
+    : [{ title: "Friends Forever", quote: "Memories captured once, cherished forever." }];
+  const pageQuote = quotes[(pageNum - 1) % quotes.length];
+
+  const pageSize = getBookPageSize();
+  const start = (pageNum - 1) * pageSize;
+  const pageItems = items.slice(start, start + pageSize);
+
+  const spread = document.createElement("section");
+  spread.className = "book-spread";
+
+  const header = document.createElement("div");
+  header.className = "spread-header";
+
+  const left = document.createElement("div");
+  const chapter = document.createElement("span");
+  chapter.className = "spread-chapter";
+  chapter.textContent = `${pageQuote.title} · ${cfg.tripName || "VAGAMON 2026"}`;
+  left.appendChild(chapter);
+
+  const quote = document.createElement("p");
+  quote.className = "spread-quote";
+  quote.textContent = `"${pageQuote.quote}"`;
+  left.appendChild(quote);
+  header.appendChild(left);
+
+  const pageTag = document.createElement("span");
+  pageTag.className = "spread-page-num";
+  pageTag.textContent = `Page ${pageNum} / ${totalSpreads}`;
+  header.appendChild(pageTag);
+  spread.appendChild(header);
+
+  const layoutClass = BOOK_LAYOUTS[(pageNum - 1) % BOOK_LAYOUTS.length];
+  const grid = document.createElement("div");
+  grid.className = `book-page-grid ${layoutClass}`;
+  if (pageItems.length <= 2) {
+    grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(260px, 1fr))";
+  }
+
+  pageItems.forEach((item, localIdx) => {
+    const globalIdx = start + localIdx;
+    const card = createMediaCard(item, globalIdx);
+    card.classList.add(`book-slot-${localIdx}`, "in-view");
+    grid.appendChild(card);
+  });
+
+  spread.appendChild(grid);
+  return spread;
+}
+
+function renderBookDots(totalSpreads) {
+  el.bookDots.innerHTML = "";
+  for (let p = 0; p <= totalSpreads; p++) {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "book-dot";
+    if (p === state.bookPageIndex) dot.classList.add("active");
+    dot.setAttribute("aria-label", p === 0 ? "Book Cover" : `Page ${p}`);
+    dot.title = p === 0 ? "Cover" : `Page ${p}`;
+    dot.addEventListener("click", () => jumpToBookPage(p));
+    el.bookDots.appendChild(dot);
+  }
+}
+
+/* ==================== INSTAGRAM EDITORIAL BENTO GRID ==================== */
+
+function renderEditorialGrid(items) {
+  el.editorialGrid.innerHTML = "";
 
   const revealObserver =
     typeof IntersectionObserver !== "undefined"
@@ -409,87 +636,90 @@ function renderGallery() {
               }
             });
           },
-          { rootMargin: "60px 0px" }
+          { rootMargin: "70px 0px" }
         )
       : null;
 
-  filtered.forEach((item, index) => {
-    const card = document.createElement("article");
-    card.className = "media-card";
-    card.style.transitionDelay = `${Math.min(index % 12, 8) * 35}ms`;
-    if (state.selectedIds.has(item.id)) card.classList.add("selected");
-    card.tabIndex = 0;
+  // Varied Instagram-style editorial span pattern
+  items.forEach((item, index) => {
+    const card = createMediaCard(item, index);
+    card.style.transitionDelay = `${Math.min(index % 10, 7) * 35}ms`;
 
-    card.addEventListener("click", (e) => {
-      if (e.target.closest(".quick-dl-btn")) return;
-      if (state.selectMode) {
-        toggleItemSelected(item.id, card);
-      } else {
-        openLightbox(index);
-      }
-    });
+    const mod = index % 9;
+    if (mod === 0) card.classList.add("span-feature");
+    else if (mod === 4) card.classList.add("span-tall");
+    else if (mod === 7) card.classList.add("span-wide");
 
-    card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (state.selectMode) toggleItemSelected(item.id, card);
-        else openLightbox(index);
-      }
-    });
+    el.editorialGrid.appendChild(card);
+    if (revealObserver) revealObserver.observe(card);
+    else card.classList.add("in-view");
+  });
+}
 
-    const img = document.createElement("img");
-    img.className = "media-thumb";
-    img.src = item.thumbnailUrl;
-    img.alt = item.name;
-    img.loading = "lazy";
-    if (item.width && item.height) {
-      img.style.aspectRatio = `${item.width} / ${item.height}`;
-    }
-    card.appendChild(img);
+function createMediaCard(item, index) {
+  const card = document.createElement("article");
+  card.className = "media-card";
+  if (state.selectedIds.has(item.id)) card.classList.add("selected");
+  card.tabIndex = 0;
 
-    if (item.type === "video") {
-      const vBadge = document.createElement("span");
-      vBadge.className = "video-badge";
-      vBadge.textContent = item.durationMs ? `▶ ${formatDuration(item.durationMs)}` : "▶ Video";
-      card.appendChild(vBadge);
-    }
+  card.addEventListener("click", (e) => {
+    if (e.target.closest(".quick-dl-btn")) return;
+    if (state.selectMode) toggleItemSelected(item.id, card);
+    else openLightbox(index);
+  });
 
-    if (state.selectMode) {
-      const box = document.createElement("span");
-      box.className = "select-checkbox";
-      box.textContent = state.selectedIds.has(item.id) ? "✓" : "";
-      card.appendChild(box);
-    }
-
-    const overlay = document.createElement("div");
-    overlay.className = "media-overlay";
-
-    const resBadge = document.createElement("span");
-    resBadge.className = "media-res-badge";
-    const dims = item.width && item.height ? `${item.width}×${item.height}` : item.type.toUpperCase();
-    resBadge.textContent = item.sizeBytes ? `${dims} · ${formatBytes(item.sizeBytes)}` : dims;
-    overlay.appendChild(resBadge);
-
-    const dlBtn = document.createElement("button");
-    dlBtn.type = "button";
-    dlBtn.className = "quick-dl-btn";
-    dlBtn.title = "Download Original";
-    dlBtn.setAttribute("aria-label", `Download ${item.name}`);
-    dlBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-    dlBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      downloadOriginal(item);
-    });
-    overlay.appendChild(dlBtn);
-
-    card.appendChild(overlay);
-    el.masonryGrid.appendChild(card);
-    if (revealObserver) {
-      revealObserver.observe(card);
-    } else {
-      card.classList.add("in-view");
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (state.selectMode) toggleItemSelected(item.id, card);
+      else openLightbox(index);
     }
   });
+
+  const img = document.createElement("img");
+  img.className = "media-thumb";
+  img.src = item.thumbnailUrl;
+  img.alt = item.name;
+  img.loading = "lazy";
+  card.appendChild(img);
+
+  if (item.type === "video") {
+    const vBadge = document.createElement("span");
+    vBadge.className = "video-badge";
+    vBadge.textContent = item.durationMs ? `▶ ${formatDuration(item.durationMs)}` : "▶ Video";
+    card.appendChild(vBadge);
+  }
+
+  if (state.selectMode) {
+    const box = document.createElement("span");
+    box.className = "select-checkbox";
+    box.textContent = state.selectedIds.has(item.id) ? "✓" : "";
+    card.appendChild(box);
+  }
+
+  const overlay = document.createElement("div");
+  overlay.className = "media-overlay";
+
+  const resBadge = document.createElement("span");
+  resBadge.className = "media-res-badge";
+  const dims = item.width && item.height ? `${item.width}×${item.height}` : item.type.toUpperCase();
+  resBadge.textContent = item.sizeBytes ? `${dims} · ${formatBytes(item.sizeBytes)}` : dims;
+  overlay.appendChild(resBadge);
+
+  const dlBtn = document.createElement("button");
+  dlBtn.type = "button";
+  dlBtn.className = "quick-dl-btn";
+  dlBtn.title = "Download Original";
+  dlBtn.setAttribute("aria-label", `Download ${item.name}`);
+  dlBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+  dlBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    downloadOriginal(item);
+  });
+  overlay.appendChild(dlBtn);
+
+  card.appendChild(overlay);
+  return card;
 }
 
 function toggleItemSelected(id, cardEl) {
@@ -519,11 +749,11 @@ async function downloadSelectedItems() {
   }
 }
 
-/* ---------------- Tap-to-View Lightbox ---------------- */
+/* ==================== LIGHTBOX + SMOOTH ZOOM & DRAG PAN ==================== */
 
 function openLightbox(index) {
   state.lightboxIndex = index;
-  state.zoomed = false;
+  resetZoom(false);
   el.lightbox.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   renderLightboxItem();
@@ -536,7 +766,7 @@ function closeLightbox() {
   el.lbVideo.load();
   el.lbEmbed.src = "about:blank";
   el.lbEmbed.classList.add("hidden");
-  el.lbImage.classList.remove("zoomed");
+  resetZoom(false);
   document.body.style.overflow = "";
 }
 
@@ -544,15 +774,40 @@ function navigateLightbox(delta) {
   const total = state.filteredItems.length;
   if (total === 0) return;
   state.lightboxIndex = (state.lightboxIndex + delta + total) % total;
-  state.zoomed = false;
-  el.lbImage.classList.remove("zoomed");
+  resetZoom(false);
   renderLightboxItem();
 }
 
-function toggleZoom() {
-  if (el.lbImage.classList.contains("hidden")) return;
-  state.zoomed = !state.zoomed;
-  el.lbImage.classList.toggle("zoomed", state.zoomed);
+function setZoom(nextZoom, smooth = true) {
+  const clamped = Math.max(1, Math.min(4, Number(nextZoom.toFixed(2))));
+  state.zoom = clamped;
+  if (clamped <= 1.01) {
+    state.zoom = 1;
+    state.panX = 0;
+    state.panY = 0;
+  }
+  applyZoomTransform(smooth);
+}
+
+function stepZoom(delta) {
+  if (el.lbPanLayer.classList.contains("hidden")) return;
+  setZoom(state.zoom + delta, true);
+}
+
+function resetZoom(smooth = true) {
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  applyZoomTransform(smooth);
+}
+
+function applyZoomTransform(smooth = true) {
+  el.lbPanLayer.style.transition = smooth ? "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+  el.lbPanLayer.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoom})`;
+  el.lbPanLayer.classList.toggle("is-zoomed", state.zoom > 1.02);
+  el.lbZoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+  el.lbZoomOutBtn.disabled = state.zoom <= 1.02;
+  el.lbZoomInBtn.disabled = state.zoom >= 3.98;
 }
 
 function renderLightboxItem() {
@@ -565,9 +820,8 @@ function renderLightboxItem() {
   const specParts = [];
   if (item.width && item.height) specParts.push(`${item.width} × ${item.height}`);
   if (item.sizeBytes) specParts.push(formatBytes(item.sizeBytes));
-  if (item.camera) specParts.push(item.camera);
   if (item.createdTime) specParts.push(formatDate(item.createdTime));
-  specParts.push("100% Original File");
+  specParts.push(item.type === "photo" ? "Click to zoom · Drag to pan" : "100% Original Video");
   el.lbSpecs.textContent = specParts.join(" · ");
 
   el.lbDownloadLabel.textContent = item.sizeBytes
@@ -575,8 +829,7 @@ function renderLightboxItem() {
     : "Download Original";
   el.lbDownloadBtn.disabled = false;
 
-  // Reset stage elements
-  el.lbImage.classList.add("hidden");
+  el.lbPanLayer.classList.add("hidden");
   el.lbVideo.classList.add("hidden");
   el.lbVideo.pause();
   el.lbVideo.removeAttribute("src");
@@ -586,26 +839,24 @@ function renderLightboxItem() {
   el.lbMediaLoader.classList.remove("hidden");
 
   if (item.type === "photo") {
-    el.lbZoomBtn.classList.remove("hidden");
+    el.zoomControls.classList.remove("hidden");
     const loaderImg = new Image();
     loaderImg.onload = () => {
       el.lbImage.src = item.previewUrl;
       el.lbImage.alt = item.name;
       el.lbMediaLoader.classList.add("hidden");
-      el.lbImage.classList.remove("hidden");
+      el.lbPanLayer.classList.remove("hidden");
+      resetZoom(false);
     };
     loaderImg.onerror = () => {
       el.lbMediaLoader.classList.add("hidden");
-      showLightboxFallback(item, "Couldn't preview this image format in the browser, but you can download the untouched original file.");
+      showLightboxFallback(item, "Couldn't preview this image format, but you can download the untouched original file.");
     };
     loaderImg.src = item.previewUrl;
   } else {
-    el.lbZoomBtn.classList.add("hidden");
+    el.zoomControls.classList.add("hidden");
     if (item.isEmbedPreview) {
       el.lbEmbed.src = item.previewUrl;
-      el.lbEmbed.onload = () => {
-        el.lbMediaLoader.classList.add("hidden");
-      };
       el.lbMediaLoader.classList.add("hidden");
       el.lbEmbed.classList.remove("hidden");
       return;
@@ -619,10 +870,7 @@ function renderLightboxItem() {
     el.lbVideo.onerror = () => {
       el.lbMediaLoader.classList.add("hidden");
       el.lbVideo.classList.add("hidden");
-      showLightboxFallback(
-        item,
-        "Your browser can't play this video codec directly (common for iPhone HEVC/MOV), but Download Original saves the untouched video."
-      );
+      showLightboxFallback(item, "Your browser can't play this video codec directly, but Download Original saves the untouched video.");
     };
   }
 }
@@ -633,7 +881,7 @@ function showLightboxFallback(item, message) {
   el.lbFallback.classList.remove("hidden");
 }
 
-/* ---------------- 100% Original Resolution Download ---------------- */
+/* ==================== 1-TAP FULL-RES DOWNLOAD ==================== */
 
 async function downloadOriginal(item, buttonEl = null, labelEl = null) {
   const maxBlobMB =
@@ -641,7 +889,6 @@ async function downloadOriginal(item, buttonEl = null, labelEl = null) {
     85;
   const maxBytes = maxBlobMB * 1024 * 1024;
 
-  // Demo data URLs or small CORS-capable API media downloads stream to Blob so exact filename is preserved
   if (item.canFetchBlob && (!item.sizeBytes || item.sizeBytes <= maxBytes)) {
     const originalLabel = labelEl ? labelEl.textContent : "";
     if (buttonEl) buttonEl.disabled = true;
@@ -650,42 +897,20 @@ async function downloadOriginal(item, buttonEl = null, labelEl = null) {
     try {
       const response = await fetch(item.downloadUrl);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      let blob;
-      if (response.body && response.headers.get("Content-Length") && labelEl) {
-        const total = Number(response.headers.get("Content-Length"));
-        const reader = response.body.getReader();
-        const chunks = [];
-        let received = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          received += value.length;
-          if (total > 0) {
-            const pct = Math.min(100, Math.round((received / total) * 100));
-            labelEl.textContent = `Downloading ${pct}%`;
-          }
-        }
-        blob = new Blob(chunks, { type: item.mimeType || "application/octet-stream" });
-      } else {
-        blob = await response.blob();
-      }
-
+      const blob = await response.blob();
       const blobUrl = URL.createObjectURL(blob);
       triggerBrowserDownload(blobUrl, item.name);
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
       showToast(`Saved ${item.name} (100% original)`);
       return;
     } catch {
-      // Fallback to Google Drive's native attachment download URL
+      // Fall back to direct attachment link
     } finally {
       if (buttonEl) buttonEl.disabled = false;
       if (labelEl && originalLabel) labelEl.textContent = originalLabel;
     }
   }
 
-  // Direct native browser download for large videos (>85 MB) or Apps Script mode
   const directUrl = item.fallbackDownloadUrl || item.downloadUrl;
   triggerBrowserDownload(directUrl, item.name, true);
   showToast(`Downloading ${item.name} in full resolution…`);
@@ -704,7 +929,7 @@ function triggerBrowserDownload(url, filename, newTabFallback = false) {
   a.remove();
 }
 
-/* ---------------- Utilities ---------------- */
+/* ==================== UTILITIES ==================== */
 
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return "0 MB";

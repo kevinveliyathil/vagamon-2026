@@ -5,52 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
-  <title>VAGAMON 2026</title>
-  <meta name="description" content="VAGAMON 2026 — View and download trip photos & videos in 100% original resolution." />
+  <title>Friends Forever — VAGAMON 2026</title>
+  <meta name="description" content="Friends Forever · Vagamon 2026 — An interactive memory book in 100% original resolution." />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="VAGAMON 2026" />
+  <meta property="og:site_name" content="Friends Forever · VAGAMON 2026" />
   <meta property="og:url" content="https://kevinveliyathil.github.io/vagamon-2026/" />
-  <meta property="og:title" content="VAGAMON 2026" />
-  <meta property="og:description" content="Trip memories in 100% original resolution — tap any photo or video to view & download." />
-  <meta property="og:image" content="https://lh3.googleusercontent.com/d/1WirtfycBSmGs_dqoGzkAwtttEoU3HFZc=w1200" />
+  <meta property="og:title" content="Friends Forever — VAGAMON 2026" />
+  <meta property="og:description" content="Open our Vagamon 2026 memory book — view pages and download every photo & video in full resolution." />
+  <meta property="og:image" content="https://kevinveliyathil.github.io/vagamon-2026/book-cover.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="1600" />
+  <meta property="og:image:width" content="1600" />
+  <meta property="og:image:height" content="1200" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="VAGAMON 2026" />
-  <meta name="twitter:description" content="Trip memories in 100% original resolution — tap any photo or video to view & download." />
-  <meta name="twitter:image" content="https://lh3.googleusercontent.com/d/1WirtfycBSmGs_dqoGzkAwtttEoU3HFZc=w1200" />
+  <meta name="twitter:title" content="Friends Forever — VAGAMON 2026" />
+  <meta name="twitter:description" content="Open our Vagamon 2026 memory book — view pages and download every photo & video in full resolution." />
+  <meta name="twitter:image" content="https://kevinveliyathil.github.io/vagamon-2026/book-cover.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261227e" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20261227f" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="floating-motes" id="floatingMotes" aria-hidden="true"></div>
 
-  <!-- Top Navigation -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <button class="brand-btn" id="brandHomeBtn" type="button" aria-label="Go to all trip chapters">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span class="brand-text" id="siteTitleNav">VAGAMON 2026</span>
-      </button>
-
-      <div class="topbar-actions">
-        <button class="icon-btn" id="themeToggleBtn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
-          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Demo / Connection Status Banner -->
+  <!-- Demo Status Banner (only shown if manifest/Drive is absent) -->
   <div class="status-banner hidden" id="statusBanner" role="status">
     <div class="status-banner-inner">
       <div class="status-banner-text">
         <span class="status-dot"></span>
-        <span id="statusBannerMsg">Previewing sample trip memories. Connect your Google Drive folder to load your real photos & videos.</span>
+        <span id="statusBannerMsg">Previewing sample memories.</span>
       </div>
       <div class="status-banner-actions">
         <button class="banner-dismiss" id="dismissBannerBtn" type="button" aria-label="Dismiss banner">✕</button>
@@ -59,84 +43,58 @@
   </div>
 
   <main class="container">
-    <!-- Hero Section (Hidden when opening gallery directly) -->
-    <section class="hero hidden" id="heroSection">
-      <p class="hero-eyebrow hidden" id="heroEyebrow"></p>
-      <h1 class="hero-title" id="heroTitle">VAGAMON 2026</h1>
-      <p class="hero-subtitle hidden" id="heroSubtitle"></p>
-
-      <div class="stats-strip hidden" id="statsStrip">
-        <div class="stat-pill"><strong id="statTrips">0</strong><span>Trips</span></div>
-        <div class="stat-pill"><strong id="statPhotos">0</strong><span>Photos</span></div>
-        <div class="stat-pill"><strong id="statVideos">0</strong><span>Videos</span></div>
-        <div class="stat-pill"><strong id="statSize">0 MB</strong><span>Full-Res Archive</span></div>
-      </div>
-    </section>
-
-    <!-- Loading Skeleton -->
+    <!-- Loading State -->
     <section class="loading-state hidden" id="loadingState" aria-live="polite">
       <div class="spinner"></div>
-      <p id="loadingText">Loading trip chapters from Google Drive…</p>
+      <p id="loadingText">Opening Friends Forever memory book…</p>
     </section>
 
     <!-- Error State -->
     <section class="error-state hidden" id="errorState">
       <div class="error-card">
-        <h2>Couldn't load Google Drive folder</h2>
-        <p id="errorMessage">Please verify your folder sharing permissions ("Anyone with the link can view") and API key or Apps Script URL.</p>
+        <h2>Couldn't load memories</h2>
+        <p id="errorMessage">Unable to load the trip memories.</p>
         <div class="error-actions">
           <button class="btn-primary" id="retryLoadBtn" type="button">Retry</button>
-          <button class="btn-ghost" id="loadDemoFallbackBtn" type="button">Preview Sample Gallery</button>
+          <button class="btn-ghost" id="loadDemoFallbackBtn" type="button">Preview Sample Book</button>
         </div>
       </div>
     </section>
 
-    <!-- Trip Chapters & Cover Cards View -->
-    <section class="chapters-section hidden" id="chaptersSection">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Trip Chapters</h2>
-          <p class="section-desc">Choose a trip to explore its full-resolution photos and videos</p>
-        </div>
-        <button class="btn-secondary" id="viewAllMediaBtn" type="button">Browse All Memories</button>
-      </div>
-
-      <div class="chapters-grid" id="chaptersGrid"></div>
-    </section>
-
-    <!-- Active Chapter / Gallery View -->
+    <!-- Main Memory Experience -->
     <section class="gallery-section hidden" id="gallerySection">
-      <div class="chapter-header" id="chapterHeader">
-        <button class="back-btn" id="backToChaptersBtn" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          <span>All Trips</span>
-        </button>
-
-        <div class="chapter-meta">
-          <div class="chapter-tags hidden" id="chapterTags"></div>
-          <h1 class="chapter-title" id="chapterTitle">VAGAMON 2026</h1>
-          <p class="chapter-story hidden" id="chapterStory"></p>
+      <!-- Compact Editorial Controls Bar (No top-left navbar) -->
+      <div class="book-topbar">
+        <div class="view-mode-switch" role="tablist" aria-label="View mode">
+          <button class="view-mode-btn active" id="modeBookBtn" data-view="book" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Memory Book</span>
+          </button>
+          <button class="view-mode-btn" id="modeGridBtn" data-view="grid" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>All Grids</span>
+          </button>
         </div>
 
-        <div class="gallery-toolbar">
+        <div class="toolbar-right">
           <div class="filter-tabs" role="tablist" aria-label="Media type filter">
             <button class="filter-tab active" data-filter="all" type="button">All</button>
             <button class="filter-tab" data-filter="photo" type="button">Photos</button>
             <button class="filter-tab" data-filter="video" type="button">Videos</button>
           </div>
 
-          <div class="toolbar-right">
-            <select id="sortSelect" class="sort-select" aria-label="Sort by date and time">
-              <option value="oldest">Time &amp; Date: Oldest First</option>
-              <option value="newest">Time &amp; Date: Newest First</option>
-            </select>
-            <div class="search-wrap">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="searchInput" placeholder="Search file or date…" aria-label="Search photos and videos" />
-            </div>
-            <button class="btn-secondary" id="toggleSelectModeBtn" type="button">Select</button>
-            <button class="btn-primary hidden" id="downloadSelectedBtn" type="button">Download (0)</button>
+          <select id="sortSelect" class="sort-select" aria-label="Sort by date and time">
+            <option value="oldest">Time &amp; Date: Oldest First</option>
+            <option value="newest">Time &amp; Date: Newest First</option>
+          </select>
+
+          <div class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" placeholder="Search photo…" aria-label="Search photos and videos" />
           </div>
+
+          <button class="btn-secondary" id="toggleSelectModeBtn" type="button">Select</button>
+          <button class="btn-primary hidden" id="downloadSelectedBtn" type="button">Download (0)</button>
         </div>
       </div>
 
@@ -144,24 +102,69 @@
         <p>No photos or videos match this filter yet.</p>
       </div>
 
-      <div class="masonry-grid" id="masonryGrid"></div>
+      <!-- BOOK MODE STAGE (Cover + 3D Page-Flip Spreads) -->
+      <div class="book-stage" id="bookStage">
+        <div class="book-perspective" id="bookPerspective">
+          <div class="book-viewport" id="bookViewport"></div>
+        </div>
+
+        <div class="book-controls" id="bookControls">
+          <button class="book-nav-btn" id="bookPrevBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Previous Page</span>
+          </button>
+
+          <div class="book-page-indicator">
+            <span id="bookPageText">Cover</span>
+            <div class="book-dots" id="bookDots"></div>
+          </div>
+
+          <button class="book-nav-btn primary" id="bookNextBtn" type="button">
+            <span id="bookNextLabel">Open Book</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ALL GRIDS MODE (Instagram Editorial Multi-Layout Bento Grid) -->
+      <div class="grid-stage hidden" id="gridStage">
+        <div class="grid-hero-header">
+          <span class="memory-pill">✦ Friends Forever</span>
+          <h1 class="chapter-title" id="chapterTitle">VAGAMON 2026</h1>
+          <p class="grid-quote" id="gridQuote">"Good times and crazy friends make the best memories."</p>
+        </div>
+        <div class="editorial-grid" id="editorialGrid"></div>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
-    <p id="footerNote">Made for the crew · Stored on Google Drive in full resolution</p>
+    <p id="footerNote">Friends Forever · Vagamon 2026 · Full-Resolution Memories</p>
   </footer>
 
-  <!-- Tap-to-View Full-Resolution Lightbox -->
+  <!-- Relocated Floating Theme Toggle (Bottom Right) -->
+  <button class="floating-theme-btn" id="themeToggleBtn" type="button" title="Switch Light / Dark Theme" aria-label="Toggle light or dark theme">
+    <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <span class="theme-label" id="themeLabel">Dark</span>
+  </button>
+
+  <!-- Tap-to-View Full-Resolution Lightbox with Zoom In/Out & Pan -->
   <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Media viewer">
     <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
 
     <div class="lightbox-top">
-      <div class="lightbox-counter" id="lightboxCounter">1 / 12</div>
+      <div class="lightbox-counter" id="lightboxCounter">1 / 75</div>
       <div class="lightbox-top-actions">
-        <button class="lb-icon-btn" id="lbZoomBtn" type="button" title="Toggle zoom" aria-label="Toggle zoom">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-        </button>
+        <div class="zoom-pill-group" id="zoomControls">
+          <button class="lb-icon-btn" id="lbZoomOutBtn" type="button" title="Zoom out (-)" aria-label="Zoom out">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <button class="zoom-readout-btn" id="lbZoomResetBtn" type="button" title="Reset zoom (0)">100%</button>
+          <button class="lb-icon-btn" id="lbZoomInBtn" type="button" title="Zoom in (+)" aria-label="Zoom in">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+        </div>
         <button class="lb-icon-btn" id="lbCloseBtn" type="button" title="Close (Esc)" aria-label="Close viewer">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -177,7 +180,9 @@
         <div class="spinner"></div>
         <span>Loading original resolution…</span>
       </div>
-      <img class="lb-image hidden" id="lbImage" alt="" />
+      <div class="lb-pan-layer hidden" id="lbPanLayer">
+        <img class="lb-image" id="lbImage" alt="" draggable="false" />
+      </div>
       <video class="lb-video hidden" id="lbVideo" controls playsinline preload="metadata"></video>
       <iframe class="lb-embed hidden" id="lbEmbed" title="Video preview" allow="autoplay; fullscreen" allowfullscreen></iframe>
       <div class="lb-fallback hidden" id="lbFallback">
@@ -193,7 +198,7 @@
     <div class="lightbox-bottom">
       <div class="lb-meta">
         <div class="lb-filename" id="lbFilename">IMG_0001.JPG</div>
-        <div class="lb-specs" id="lbSpecs">4032 × 3024 · 4.8 MB · Original</div>
+        <div class="lb-specs" id="lbSpecs">100% Original File · Click photo to zoom, drag to pan</div>
       </div>
       <button class="lb-download-btn" id="lbDownloadBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -205,8 +210,8 @@
   <!-- Toast notification -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./config.js?v=20261227e"></script>
-  <script src="./drive-api.js?v=20261227e"></script>
-  <script src="./app.js?v=20261227e"></script>
+  <script src="./config.js?v=20261227f"></script>
+  <script src="./drive-api.js?v=20261227f"></script>
+  <script src="./app.js?v=20261227f"></script>
 </body>
 </html>
