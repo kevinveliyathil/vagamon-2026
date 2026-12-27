@@ -56,6 +56,7 @@ const el = {
 
   bookStage: document.getElementById("bookStage"),
   bookViewport: document.getElementById("bookViewport"),
+  bookControls: document.getElementById("bookControls"),
   bookPrevBtn: document.getElementById("bookPrevBtn"),
   bookNextBtn: document.getElementById("bookNextBtn"),
   bookNextLabel: document.getElementById("bookNextLabel"),
@@ -139,7 +140,7 @@ function bindEvents() {
   });
 
   el.dismissBannerBtn.addEventListener("click", () => el.statusBanner.classList.add("hidden"));
-  el.retryLoadBtn.addEventListener("click", fetchAndRender);
+  el.retryLoadBtn.addEventListener("click", () => fetchAndRender(false));
   el.loadDemoFallbackBtn.addEventListener("click", () => {
     clearLocalDriveOverride();
     fetchAndRender(true);
