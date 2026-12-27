@@ -1,9 +1,7 @@
 (() => {
 const {
   clearLocalDriveOverride,
-  getEffectiveDriveConfig,
-  loadMemories,
-  saveLocalDriveOverride
+  loadMemories
 } = window.DriveApi;
 
 const state = {
@@ -29,11 +27,9 @@ const el = {
   footerNote: document.getElementById("footerNote"),
   brandHomeBtn: document.getElementById("brandHomeBtn"),
   themeToggleBtn: document.getElementById("themeToggleBtn"),
-  setupGuideBtn: document.getElementById("setupGuideBtn"),
 
   statusBanner: document.getElementById("statusBanner"),
   statusBannerMsg: document.getElementById("statusBannerMsg"),
-  openConnectModalBtn: document.getElementById("openConnectModalBtn"),
   dismissBannerBtn: document.getElementById("dismissBannerBtn"),
 
   heroSection: document.getElementById("heroSection"),
@@ -47,7 +43,6 @@ const el = {
   errorState: document.getElementById("errorState"),
   errorMessage: document.getElementById("errorMessage"),
   retryLoadBtn: document.getElementById("retryLoadBtn"),
-  errorSetupBtn: document.getElementById("errorSetupBtn"),
   loadDemoFallbackBtn: document.getElementById("loadDemoFallbackBtn"),
 
   chaptersSection: document.getElementById("chaptersSection"),
@@ -86,16 +81,6 @@ const el = {
   lbSpecs: document.getElementById("lbSpecs"),
   lbDownloadBtn: document.getElementById("lbDownloadBtn"),
   lbDownloadLabel: document.getElementById("lbDownloadLabel"),
-
-  setupModal: document.getElementById("setupModal"),
-  setupModalBackdrop: document.getElementById("setupModalBackdrop"),
-  closeSetupModalBtn: document.getElementById("closeSetupModalBtn"),
-  modalFolderId: document.getElementById("modalFolderId"),
-  inputFolderId: document.getElementById("inputFolderId"),
-  inputApiKey: document.getElementById("inputApiKey"),
-  inputAppsScriptUrl: document.getElementById("inputAppsScriptUrl"),
-  resetLocalConfigBtn: document.getElementById("resetLocalConfigBtn"),
-  saveAndConnectBtn: document.getElementById("saveAndConnectBtn"),
 
   toast: document.getElementById("toast")
 };
@@ -139,28 +124,7 @@ function bindEvents() {
     localStorage.setItem("travel_vault_theme_v2", next);
   });
 
-  if (el.setupGuideBtn) el.setupGuideBtn.addEventListener("click", openSetupModal);
-  el.openConnectModalBtn.addEventListener("click", openSetupModal);
-  el.errorSetupBtn.addEventListener("click", openSetupModal);
   el.dismissBannerBtn.addEventListener("click", () => el.statusBanner.classList.add("hidden"));
-
-  el.closeSetupModalBtn.addEventListener("click", closeSetupModal);
-  el.setupModalBackdrop.addEventListener("click", closeSetupModal);
-
-  el.saveAndConnectBtn.addEventListener("click", () => {
-    const folderId = extractFolderId(el.inputFolderId.value.trim());
-    const apiKey = el.inputApiKey.value.trim();
-    const appsScriptUrl = el.inputAppsScriptUrl.value.trim();
-    saveLocalDriveOverride({ folderId, apiKey, appsScriptUrl });
-    closeSetupModal();
-    fetchAndRender();
-  });
-
-  el.resetLocalConfigBtn.addEventListener("click", () => {
-    clearLocalDriveOverride();
-    closeSetupModal();
-    fetchAndRender();
-  });
 
   el.retryLoadBtn.addEventListener("click", fetchAndRender);
   el.loadDemoFallbackBtn.addEventListener("click", () => {
@@ -219,8 +183,6 @@ function bindEvents() {
         const item = state.filteredItems[state.lightboxIndex];
         if (item) downloadOriginal(item, el.lbDownloadBtn, el.lbDownloadLabel);
       }
-    } else if (!el.setupModal.classList.contains("hidden") && e.key === "Escape") {
-      closeSetupModal();
     }
   });
 
@@ -243,12 +205,6 @@ function bindEvents() {
     },
     { passive: true }
   );
-}
-
-function extractFolderId(input) {
-  if (!input) return "";
-  const match = input.match(/\/folders\/([a-zA-Z0-9_-]+)/);
-  return match ? match[1] : input;
 }
 
 async function fetchAndRender(forceDemo = false) {
@@ -276,52 +232,11 @@ async function fetchAndRender(forceDemo = false) {
 
     // Open directly into the scrollable gallery instead of a folder card
     openChapter(state.chapters.length === 1 ? state.chapters[0].id : "__ALL__");
-    startAutoSyncLoop();
   } catch (err) {
     el.loadingState.classList.add("hidden");
-    el.errorMessage.textContent = `${err.message}. Verify the Drive folder is shared as "Anyone with the link can view" and check your API key / Apps Script URL.`;
+    el.errorMessage.textContent = `${err.message}.`;
     el.errorState.classList.remove("hidden");
   }
-}
-
-let autoSyncTimer = null;
-
-function startAutoSyncLoop() {
-  if (autoSyncTimer) clearInterval(autoSyncTimer);
-  const cfgMs =
-    (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.ui && window.MEMORIES_CONFIG.ui.autoSyncIntervalMs) ||
-    30000;
-  const intervalMs = state.mode === "manifest" ? Math.max(cfgMs, 60000) : cfgMs;
-  if (state.mode === "demo") return;
-
-  autoSyncTimer = setInterval(async () => {
-    if (document.visibilityState !== "visible") return;
-    if (!el.lightbox.classList.contains("hidden")) return;
-
-    try {
-      const prevIds = new Set(state.chapters.flatMap((c) => c.items.map((i) => i.id)));
-      const next = await loadMemories();
-      const nextItems = next.chapters.flatMap((c) => c.items);
-      const addedCount = nextItems.filter((i) => !prevIds.has(i.id)).length;
-      const changed = addedCount > 0 || nextItems.length !== prevIds.size;
-      if (!changed || next.chapters.length === 0) return;
-
-      const scrollY = window.scrollY;
-      state.mode = next.mode;
-      state.chapters = next.chapters;
-      if (state.activeChapterId && !state.chapters.some((c) => c.id === state.activeChapterId) && state.activeChapterId !== "__ALL__") {
-        state.activeChapterId = state.chapters.length === 1 ? state.chapters[0].id : "__ALL__";
-      }
-      updateStats();
-      renderGallery();
-      window.scrollTo({ top: scrollY });
-      if (addedCount > 0) {
-        showToast(`${addedCount} new ${addedCount === 1 ? "memory" : "memories"} added`);
-      }
-    } catch {
-      // Silent retry on next interval
-    }
-  }, intervalMs);
 }
 
 function updateStats() {
@@ -787,21 +702,6 @@ function triggerBrowserDownload(url, filename, newTabFallback = false) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-}
-
-/* ---------------- Setup Modal ---------------- */
-
-function openSetupModal() {
-  const cfg = getEffectiveDriveConfig();
-  el.modalFolderId.textContent = cfg.folderId || "(not set)";
-  el.inputFolderId.value = cfg.folderId;
-  el.inputApiKey.value = cfg.apiKey;
-  el.inputAppsScriptUrl.value = cfg.appsScriptUrl;
-  el.setupModal.classList.remove("hidden");
-}
-
-function closeSetupModal() {
-  el.setupModal.classList.add("hidden");
 }
 
 /* ---------------- Utilities ---------------- */

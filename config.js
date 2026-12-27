@@ -48,7 +48,6 @@ window.MEMORIES_CONFIG = {
   ui: {
     defaultTheme: "light", // "dark" | "light"
     enableMultiSelectDownload: true,
-    maxInlineBlobDownloadMB: 85, // Files larger than this stream via native browser download
-    autoSyncIntervalMs: 30000 // Poll for newly uploaded photos/videos every 30s when live sync is active
+    maxInlineBlobDownloadMB: 85 // Files larger than this stream via native browser download
   }
 };

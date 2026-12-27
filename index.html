@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261227d" />
+  <link rel="stylesheet" href="./styles.css?v=20261227e" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -53,7 +53,6 @@
         <span id="statusBannerMsg">Previewing sample trip memories. Connect your Google Drive folder to load your real photos & videos.</span>
       </div>
       <div class="status-banner-actions">
-        <button class="banner-cta" id="openConnectModalBtn" type="button">Connect Drive Folder</button>
         <button class="banner-dismiss" id="dismissBannerBtn" type="button" aria-label="Dismiss banner">✕</button>
       </div>
     </div>
@@ -87,7 +86,6 @@
         <p id="errorMessage">Please verify your folder sharing permissions ("Anyone with the link can view") and API key or Apps Script URL.</p>
         <div class="error-actions">
           <button class="btn-primary" id="retryLoadBtn" type="button">Retry</button>
-          <button class="btn-secondary" id="errorSetupBtn" type="button">Open Drive Setup</button>
           <button class="btn-ghost" id="loadDemoFallbackBtn" type="button">Preview Sample Gallery</button>
         </div>
       </div>
@@ -204,51 +202,11 @@
     </div>
   </div>
 
-  <!-- Connect Google Drive Setup Modal -->
-  <div class="modal hidden" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
-    <div class="modal-backdrop" id="setupModalBackdrop"></div>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="setupModalTitle">Connect Your Google Drive Folder</h2>
-        <button class="lb-icon-btn" id="closeSetupModalBtn" type="button" aria-label="Close modal">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="modal-intro">
-          Your folder ID is already linked: <code id="modalFolderId">1toIukf68pDOnyPGSZJMU91Yrb5V3ORJA</code>.
-          Make sure the folder is shared as <strong>"Anyone with the link → Viewer"</strong>, then test a connection below (or save permanently in <code>config.js</code> before pushing to Git).
-        </p>
-
-        <div class="setup-field">
-          <label for="inputFolderId">Google Drive Folder ID</label>
-          <input type="text" id="inputFolderId" placeholder="1toIukf68pDOnyPGSZJMU91Yrb5V3ORJA" />
-        </div>
-
-        <div class="setup-field">
-          <label for="inputApiKey">Option A: Google Drive API Key (Recommended)</label>
-          <input type="text" id="inputApiKey" placeholder="AIzaSy..." />
-          <small>Fastest loading, EXIF resolution metadata, and native video streaming. Restrict key to Drive API + your GitHub Pages domain.</small>
-        </div>
-
-        <div class="setup-divider"><span>OR</span></div>
-
-        <div class="setup-field">
-          <label for="inputAppsScriptUrl">Option B: Google Apps Script Web App URL (No API Key Needed)</label>
-          <input type="url" id="inputAppsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-          <small>Deploy the included <code>apps-script/Code.gs</code> as a Web App ("Anyone" access) and paste the URL here.</small>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-ghost" id="resetLocalConfigBtn" type="button">Reset to Demo</button>
-        <button class="btn-primary" id="saveAndConnectBtn" type="button">Save & Load Drive</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast notification -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./config.js?v=20261227d"></script>
-  <script src="./drive-api.js?v=20261227d"></script>
-  <script src="./app.js?v=20261227d"></script>
+  <script src="./config.js?v=20261227e"></script>
+  <script src="./drive-api.js?v=20261227e"></script>
+  <script src="./app.js?v=20261227e"></script>
 </body>
 </html>
