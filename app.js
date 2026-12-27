@@ -4,7 +4,7 @@ const {
   loadMemories
 } = window.DriveApi;
 
-const POLAROID_TILTS = [-2.6, 2.1, -1.7, 2.4, -2.0, 1.5];
+const POLAROID_TILTS = [-2.2, 1.9, -1.5, 2.1, -1.8, 1.4];
 
 const SPREAD_RECIPES = [
   { leftCount: 1, leftClass: "page-grid-one", rightCount: 4, rightClass: "page-grid-four-collage" },
@@ -18,7 +18,7 @@ const state = {
   mode: "demo",
   chapters: [],
   spreads: [],
-  bookPageIndex: 0, // 0 = closed cover, 1..N = open 2-page spreads
+  bookPageIndex: 0, // 0 = cover, 1..N = open spreads
   bookTurnDir: "next",
   items: [],
   lightboxIndex: -1,
@@ -262,7 +262,7 @@ function bindBookSwipeAndDrag() {
     const dy = y - state.bookSwipeStartY;
     if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
       state.bookSwipeMoved = true;
-      const tilt = Math.max(-12, Math.min(12, -(dx / 24)));
+      const tilt = Math.max(-10, Math.min(10, -(dx / 28)));
       el.bookViewport.style.transition = "none";
       el.bookViewport.style.transform = `rotateY(${tilt}deg)`;
     }
@@ -409,13 +409,24 @@ function turnBookPage(delta) {
   const next = state.bookPageIndex + delta;
   if (next < 0 || next > maxPage) return;
 
-  const wasCover = state.bookPageIndex === 0;
+  const prevIdx = state.bookPageIndex;
+  const wasCover = prevIdx === 0;
   state.bookTurnDir = delta > 0 ? "next" : "prev";
+
+  // Capture outgoing half-page HTML for realistic two-sided 3D page-leaf turn
+  let outgoingPageClone = null;
+  if (!wasCover && next > 0) {
+    const halves = el.bookViewport.querySelectorAll(".book-page-half");
+    if (halves.length === 2) {
+      outgoingPageClone = (delta > 0 ? halves[1] : halves[0]).cloneNode(true);
+    }
+  }
+
   state.bookPageIndex = next;
-  renderBook(true, wasCover);
+  renderBook(true, wasCover, outgoingPageClone);
 }
 
-function renderBook(animateTurn = false, wasCover = false) {
+function renderBook(animateTurn = false, wasCover = false, outgoingPageClone = null) {
   const totalSpreads = state.spreads.length;
   if (state.bookPageIndex > totalSpreads) state.bookPageIndex = totalSpreads;
 
@@ -430,14 +441,22 @@ function renderBook(animateTurn = false, wasCover = false) {
 
   el.bookViewport.innerHTML = "";
   if (state.bookPageIndex === 0) {
-    el.bookViewport.appendChild(buildBookCoverNode(totalSpreads));
+    el.bookViewport.appendChild(buildBookCoverNode());
   } else {
     const spreadData = state.spreads[state.bookPageIndex - 1];
-    el.bookViewport.appendChild(buildBookSpreadNode(spreadData, state.bookPageIndex, totalSpreads, animateTurn && !wasCover));
+    el.bookViewport.appendChild(
+      buildBookSpreadNode(
+        spreadData,
+        state.bookPageIndex,
+        totalSpreads,
+        animateTurn && !wasCover,
+        outgoingPageClone
+      )
+    );
   }
 }
 
-function buildBookCoverNode(totalSpreads) {
+function buildBookCoverNode() {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
 
   const cover = document.createElement("article");
@@ -448,25 +467,6 @@ function buildBookCoverNode(totalSpreads) {
 
   const frame = document.createElement("div");
   frame.className = "book-cover-frame";
-
-  const kicker = document.createElement("span");
-  kicker.className = "cover-kicker";
-  kicker.textContent = `✦ ${cfg.tripName || "VAGAMON 2026"} · ${totalSpreads} PAGES`;
-  frame.appendChild(kicker);
-
-  const titleBox = document.createElement("div");
-  titleBox.className = "cover-title-box";
-
-  const title = document.createElement("h1");
-  title.className = "cover-title";
-  title.textContent = cfg.title || "Friends Forever";
-  titleBox.appendChild(title);
-
-  const sub = document.createElement("p");
-  sub.className = "cover-trip-tag";
-  sub.textContent = `${state.items.length} Memories`;
-  titleBox.appendChild(sub);
-  frame.appendChild(titleBox);
 
   const photoWrap = document.createElement("div");
   photoWrap.className = "cover-photo-wrap";
@@ -482,21 +482,39 @@ function buildBookCoverNode(totalSpreads) {
   photoWrap.appendChild(img);
   frame.appendChild(photoWrap);
 
+  const rightCol = document.createElement("div");
+  rightCol.className = "cover-right-col";
+
+  const kicker = document.createElement("span");
+  kicker.className = "cover-kicker";
+  kicker.textContent = `✦ ${cfg.tripName || "VAGAMON 2026"}`;
+  rightCol.appendChild(kicker);
+
+  const titleBox = document.createElement("div");
+  titleBox.className = "cover-title-box";
+
+  const title = document.createElement("h1");
+  title.className = "cover-title";
+  title.textContent = cfg.title || "Friends Forever";
+  titleBox.appendChild(title);
+  rightCol.appendChild(titleBox);
+
   const quote = document.createElement("p");
   quote.className = "cover-quote";
   quote.textContent = `"${cfg.coverQuote || "Good times and crazy friends make the best memories."}"`;
-  frame.appendChild(quote);
+  rightCol.appendChild(quote);
 
   const hint = document.createElement("span");
   hint.className = "cover-swipe-hint";
   hint.textContent = "Tap or swipe left to open →";
-  frame.appendChild(hint);
+  rightCol.appendChild(hint);
 
+  frame.appendChild(rightCol);
   cover.appendChild(frame);
   return cover;
 }
 
-function buildBookSpreadNode(spreadData, spreadNum, totalSpreads, animateLeaf = false) {
+function buildBookSpreadNode(spreadData, spreadNum, totalSpreads, animateLeaf = false, outgoingPageClone = null) {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
   const quotes = Array.isArray(cfg.quotes) && cfg.quotes.length > 0
     ? cfg.quotes
@@ -509,34 +527,49 @@ function buildBookSpreadNode(spreadData, spreadNum, totalSpreads, animateLeaf = 
   const spread = document.createElement("section");
   spread.className = "book-spread";
 
-  spread.appendChild(
-    buildHalfPage({
-      entries: spreadData.leftItems,
-      gridClass: spreadData.leftClass,
-      topLeft: pageQuote.chapter,
-      topRight: cfg.tripName || "VAGAMON 2026",
-      quoteText: pageQuote.quote,
-      pageNumber: spreadNum * 2 - 1,
-      footerRight: cfg.title || "Friends Forever"
-    })
-  );
+  const leftHalf = buildHalfPage({
+    entries: spreadData.leftItems,
+    gridClass: spreadData.leftClass,
+    topLeft: pageQuote.chapter,
+    topRight: cfg.tripName || "VAGAMON 2026",
+    quoteText: pageQuote.quote,
+    pageNumber: spreadNum * 2 - 1,
+    footerRight: cfg.title || "Friends Forever"
+  });
 
-  spread.appendChild(
-    buildHalfPage({
-      entries: spreadData.rightItems,
-      gridClass: spreadData.rightClass,
-      topLeft: cfg.title || "Friends Forever",
-      topRight: `${spreadData.leftItems.length + spreadData.rightItems.length} Memories`,
-      quoteText: null,
-      pageNumber: spreadNum * 2,
-      footerRight: `${spreadNum} / ${totalSpreads}`
-    })
-  );
+  const rightHalf = buildHalfPage({
+    entries: spreadData.rightItems,
+    gridClass: spreadData.rightClass,
+    topLeft: cfg.title || "Friends Forever",
+    topRight: `${spreadData.leftItems.length + spreadData.rightItems.length} Photos`,
+    quoteText: null,
+    pageNumber: spreadNum * 2,
+    footerRight: `${spreadNum} / ${totalSpreads}`
+  });
 
-  // Real physical 3D turning page leaf overlay across center spine
-  if (animateLeaf) {
+  spread.appendChild(leftHalf);
+  spread.appendChild(rightHalf);
+
+  // Real two-sided 3D flipping page leaf carrying outgoing & incoming page faces
+  if (animateLeaf && outgoingPageClone) {
     const leaf = document.createElement("div");
-    leaf.className = `page-turn-leaf ${state.bookTurnDir === "next" ? "forward" : "backward"}`;
+    leaf.className = `real-flip-leaf ${state.bookTurnDir === "next" ? "forward" : "backward"}`;
+
+    const frontFace = document.createElement("div");
+    frontFace.className = "leaf-face leaf-face-front";
+    frontFace.appendChild(outgoingPageClone);
+
+    const frontShadow = document.createElement("div");
+    frontShadow.className = "leaf-shadow-sweep";
+    frontFace.appendChild(frontShadow);
+
+    const backFace = document.createElement("div");
+    backFace.className = "leaf-face leaf-face-back";
+    const incomingMirror = (state.bookTurnDir === "next" ? leftHalf : rightHalf).cloneNode(true);
+    backFace.appendChild(incomingMirror);
+
+    leaf.appendChild(frontFace);
+    leaf.appendChild(backFace);
     leaf.addEventListener("animationend", () => leaf.remove(), { once: true });
     spread.appendChild(leaf);
   }
@@ -600,7 +633,7 @@ function createPolaroidCard(item, globalIndex, localIdx) {
   const card = document.createElement("article");
   card.className = `media-card polaroid-card polaroid-slot-${localIdx}`;
   card.style.setProperty("--tilt", `${POLAROID_TILTS[globalIndex % POLAROID_TILTS.length]}deg`);
-  card.style.setProperty("--delay", `${localIdx * 85}ms`);
+  card.style.setProperty("--delay", `${localIdx * 70}ms`);
   card.tabIndex = 0;
 
   card.addEventListener("click", (e) => {

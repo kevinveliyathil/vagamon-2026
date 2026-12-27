@@ -15,7 +15,9 @@
   --accent-strong: #b45535;
   --accent-ink: #ffffff;
   --shadow: 0 18px 42px rgba(24, 26, 32, 0.09);
-  --book-shadow: 0 28px 72px rgba(24, 24, 34, 0.18);
+  --book-shadow: 0 26px 68px rgba(24, 24, 34, 0.18);
+  --book-max-w: 1100px;
+  --book-h: clamp(500px, calc(100dvh - 32px), 660px);
   --radius-lg: 22px;
   --radius-md: 14px;
   --font-display: "Fraunces", Georgia, serif;
@@ -115,13 +117,13 @@ html, body {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1440px;
+  max-width: 1260px;
   margin: 0 auto;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 12px;
+  padding: 12px 14px;
 }
 
 .gallery-section {
@@ -149,12 +151,6 @@ html, body {
   background: var(--accent);
   color: var(--accent-ink);
   border: 1px solid transparent;
-}
-
-.btn-secondary {
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
 }
 
 .btn-ghost {
@@ -197,7 +193,7 @@ html, body {
   box-shadow: var(--shadow);
 }
 
-/* ==================== FULL-FIT BOOK CANVAS ==================== */
+/* ==================== UNIFIED BOOK SHELL (SAME SIZE COVER & SPREADS) ==================== */
 
 .book-stage {
   width: 100%;
@@ -218,7 +214,7 @@ html, body {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 15;
+  z-index: 30;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -230,7 +226,7 @@ html, body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  opacity: 0.78;
+  opacity: 0.82;
   box-shadow: var(--shadow);
   transition: opacity 0.2s, transform 0.2s, background 0.2s, color 0.2s;
 }
@@ -247,13 +243,13 @@ html, body {
   pointer-events: none;
 }
 
-.book-edge-btn.prev { left: 6px; }
-.book-edge-btn.next { right: 6px; }
+.book-edge-btn.prev { left: 4px; }
+.book-edge-btn.next { right: 4px; }
 
 .book-perspective {
   width: 100%;
-  perspective: 2600px;
-  padding: 0 28px;
+  perspective: 2400px;
+  padding: 0 32px;
 }
 
 .book-viewport {
@@ -269,49 +265,177 @@ html, body {
   cursor: grabbing;
 }
 
-/* Cover Swing Open Animation */
-.book-viewport.cover-swing {
-  animation: coverSwingOpen 0.78s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: left center;
+/* ---------------- COVER PAGE (MATCHES EXACT SPREAD SIZE) ---------------- */
+
+.book-cover-card {
+  position: relative;
+  width: 100%;
+  max-width: var(--book-max-w);
+  height: var(--book-h);
+  margin: 0 auto;
+  border-radius: 16px 22px 22px 16px;
+  background: var(--cover-navy);
+  color: #f8f5ef;
+  box-shadow: var(--book-shadow);
+  padding: 18px 22px 18px 34px;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes coverSwingOpen {
-  0% {
-    opacity: 0.45;
-    transform: rotateY(-38deg) scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: rotateY(0deg) scale(1);
-  }
+.book-cover-card:hover {
+  transform: translateY(-3px);
 }
 
-/* REAL PHYSICAL 3D PAGE-LEAF TURN OVERLAY (Across Center Spine) */
+/* Book spine binding ridge */
+.book-cover-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(255,255,255,0.12) 45%, rgba(0,0,0,0.22) 82%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.book-cover-frame {
+  flex: 1;
+  border: 1.5px solid rgba(242, 205, 149, 0.45);
+  border-radius: 8px 14px 14px 8px;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  align-items: center;
+  gap: 28px;
+  min-height: 0;
+}
+
+.cover-photo-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 6px solid #fffdf8;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+}
+
+.cover-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+  display: block;
+  animation: coverBreath 14s ease-in-out infinite alternate;
+}
+
+@keyframes coverBreath {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.05); }
+}
+
+.cover-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 18px;
+  padding: 12px;
+}
+
+.cover-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f2cd95;
+}
+
+.cover-title-box {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(242, 205, 149, 0.38);
+  border-bottom: 1px solid rgba(242, 205, 149, 0.38);
+}
+
+.cover-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 4.4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 0;
+  background: linear-gradient(110deg, #fffdf8 20%, #f2cd95 52%, #fffdf8 85%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleShimmer 6s linear infinite;
+}
+
+@keyframes titleShimmer {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+.cover-quote {
+  font-family: var(--font-hand);
+  font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+  line-height: 1.24;
+  color: rgba(248, 245, 239, 0.94);
+  margin: 0;
+}
+
+.cover-swipe-hint {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  color: #f2cd95;
+  opacity: 0.92;
+  animation: pulseHint 2.2s ease-in-out infinite;
+}
+
+@keyframes pulseHint {
+  0%, 100% { opacity: 0.6; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(4px); }
+}
+
+/* ---------------- OPEN 2-PAGE SPREAD (EXACT SAME SIZE AS COVER) ---------------- */
+
 .book-spread-outer {
   position: relative;
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--book-max-w);
+  height: var(--book-h);
   margin: 0 auto;
   padding: 9px;
   border-radius: 16px;
   background: var(--cover-navy);
   box-shadow: var(--book-shadow);
+  display: flex;
 }
 
 .book-spread {
   position: relative;
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: var(--bg-paper);
   border-radius: 10px;
   overflow: hidden;
-  min-height: calc(100dvh - 40px);
+  height: 100%;
+  min-height: 0;
+  perspective: 2200px;
+  transform-style: preserve-3d;
   box-shadow:
     inset 6px 0 0 rgba(0, 0, 0, 0.04),
     inset -6px 0 0 rgba(0, 0, 0, 0.04);
 }
 
-/* Center spine shadow */
+/* Center spine crease */
 .book-spread::after {
   content: "";
   position: absolute;
@@ -332,223 +456,122 @@ html, body {
   z-index: 6;
 }
 
-/* Real 3D Flipping Page Leaf */
-.page-turn-leaf {
+/* Cover swing open */
+.book-viewport.cover-swing {
+  animation: coverSwingOpen 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+}
+
+@keyframes coverSwingOpen {
+  0% {
+    opacity: 0.55;
+    transform: rotateY(-32deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+/* REAL TWO-SIDED 3D FLIPPING BOOK LEAF */
+.real-flip-leaf {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 50%;
-  background: linear-gradient(90deg, #f3ecde 0%, #fcf8f0 22%, #f8f2e4 100%);
-  border: 1px solid rgba(196, 86, 66, 0.25);
-  z-index: 20;
+  z-index: 25;
   pointer-events: none;
-  backface-visibility: hidden;
   transform-style: preserve-3d;
 }
 
-.page-turn-leaf.forward {
+.real-flip-leaf.forward {
   left: 50%;
   transform-origin: left center;
-  border-radius: 0 10px 10px 0;
-  animation: realPageTurnForward 0.82s cubic-bezier(0.28, 0.85, 0.32, 1) forwards;
+  animation: leafFlipForward 0.85s cubic-bezier(0.32, 0.72, 0.25, 1) forwards;
 }
 
-.page-turn-leaf.backward {
+.real-flip-leaf.backward {
   left: 0;
   transform-origin: right center;
-  border-radius: 10px 0 0 10px;
-  animation: realPageTurnBackward 0.82s cubic-bezier(0.28, 0.85, 0.32, 1) forwards;
+  animation: leafFlipBackward 0.85s cubic-bezier(0.32, 0.72, 0.25, 1) forwards;
 }
 
-@keyframes realPageTurnForward {
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: var(--bg-paper);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.leaf-face-front {
+  box-shadow: inset 12px 0 28px rgba(0, 0, 0, 0.08);
+}
+
+.leaf-face-back {
+  transform: rotateY(180deg);
+  box-shadow: inset -12px 0 28px rgba(0, 0, 0, 0.08);
+}
+
+.leaf-shadow-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 45%, rgba(255, 255, 255, 0.25) 85%, transparent);
+  opacity: 0.45;
+  z-index: 10;
+}
+
+@keyframes leafFlipForward {
   0% {
     transform: rotateY(0deg);
-    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.18);
-    opacity: 1;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15);
   }
-  48% {
-    transform: rotateY(-92deg);
-    box-shadow: -22px 0 48px rgba(0, 0, 0, 0.28);
-    opacity: 0.96;
+  45% {
+    box-shadow: -28px 0 54px rgba(0, 0, 0, 0.28);
   }
   100% {
     transform: rotateY(-180deg);
     box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    opacity: 0;
   }
 }
 
-@keyframes realPageTurnBackward {
+@keyframes leafFlipBackward {
   0% {
     transform: rotateY(0deg);
-    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.18);
-    opacity: 1;
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.15);
   }
-  48% {
-    transform: rotateY(92deg);
-    box-shadow: 22px 0 48px rgba(0, 0, 0, 0.28);
-    opacity: 0.96;
+  45% {
+    box-shadow: 28px 0 54px rgba(0, 0, 0, 0.28);
   }
   100% {
     transform: rotateY(180deg);
     box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    opacity: 0;
   }
 }
 
-/* ---------------- CLOSED HARDCOVER BOOK (Full-Fit) ---------------- */
-
-.book-cover-card {
-  position: relative;
-  width: 100%;
-  max-width: 500px;
-  margin: 0 auto;
-  border-radius: 10px 26px 26px 10px;
-  background: var(--cover-navy);
-  color: #f8f5ef;
-  box-shadow:
-    -10px 18px 45px rgba(15, 20, 32, 0.24),
-    0 30px 75px rgba(15, 20, 32, 0.28),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  padding: 20px 22px 22px 36px;
-  cursor: pointer;
-  overflow: hidden;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.book-cover-card:hover {
-  transform: translateY(-4px) rotateZ(-0.4deg);
-}
-
-.book-cover-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 22px;
-  background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(255,255,255,0.12) 45%, rgba(0,0,0,0.22) 82%, transparent);
-  pointer-events: none;
-  z-index: 3;
-}
-
-.book-cover-frame {
-  border: 1.5px solid rgba(242, 205, 149, 0.45);
-  border-radius: 6px 16px 16px 6px;
-  padding: 15px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 11px;
-}
-
-.cover-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #f2cd95;
-}
-
-.cover-title-box {
-  padding: 6px 16px;
-  border-top: 1px solid rgba(242, 205, 149, 0.35);
-  border-bottom: 1px solid rgba(242, 205, 149, 0.35);
-}
-
-.cover-title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4.2vw, 2.85rem);
-  font-weight: 700;
-  line-height: 1.05;
-  margin: 0;
-  background: linear-gradient(110deg, #fffdf8 20%, #f2cd95 52%, #fffdf8 85%);
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: titleShimmer 6s linear infinite;
-}
-
-@keyframes titleShimmer {
-  0% { background-position: 200% center; }
-  100% { background-position: -200% center; }
-}
-
-.cover-trip-tag {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  letter-spacing: 0.14em;
-  color: rgba(248, 245, 239, 0.78);
-  margin: 4px 0 0;
-}
-
-.cover-photo-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 44dvh;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 5px solid #fffdf8;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
-}
-
-.cover-photo-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 65%;
-  display: block;
-  animation: coverBreath 14s ease-in-out infinite alternate;
-}
-
-@keyframes coverBreath {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.06); }
-}
-
-.cover-quote {
-  font-family: var(--font-hand);
-  font-size: 1.4rem;
-  line-height: 1.2;
-  color: rgba(248, 245, 239, 0.92);
-  margin: 0;
-}
-
-.cover-swipe-hint {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  color: #f2cd95;
-  opacity: 0.9;
-  animation: pulseHint 2.2s ease-in-out infinite;
-}
-
-@keyframes pulseHint {
-  0%, 100% { opacity: 0.6; transform: translateX(0); }
-  50% { opacity: 1; transform: translateX(4px); }
-}
-
-/* ---------------- OPEN 2-PAGE SPREAD CONTENT ---------------- */
+/* ---------------- HALF-PAGE LAYOUT & FULL-FIT POLAROID GRIDS ---------------- */
 
 .book-page-half {
   position: relative;
-  padding: 16px 20px 18px;
+  padding: 14px 18px 16px;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
 .page-inner-frame {
   flex: 1;
   border: 1.5px solid var(--book-frame);
   border-radius: 4px;
-  padding: 14px 18px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  min-height: 0;
 }
 
 .page-header-meta {
@@ -556,6 +579,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .page-chapter-label {
@@ -574,10 +598,11 @@ html, body {
 
 .page-quote-banner {
   font-family: var(--font-hand);
-  font-size: clamp(1.34rem, 2vw, 1.65rem);
-  line-height: 1.18;
+  font-size: clamp(1.25rem, 1.85vw, 1.55rem);
+  line-height: 1.15;
   color: var(--text);
   margin: 0;
+  flex-shrink: 0;
 }
 
 .page-footer-num {
@@ -585,122 +610,94 @@ html, body {
   align-items: center;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
-/* ==================== VARIED MULTI-SIZE POLAROID PAGE LAYOUTS ==================== */
-
+/* Full-Height Polaroid Grids (Zero Awkward Empty Gaps!) */
 .polaroid-grid {
-  display: grid;
-  gap: 14px;
-  align-items: center;
-  justify-items: center;
   flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 12px;
+  align-items: stretch;
+  justify-items: stretch;
 }
 
-/* 1 Large Hero Photo */
+/* 1 Large Hero Photo filling the frame cleanly */
 .polaroid-grid.page-grid-one {
   grid-template-columns: 1fr;
-}
-.polaroid-grid.page-grid-one .polaroid-card {
-  max-width: 440px;
-}
-.polaroid-grid.page-grid-one .polaroid-img-wrap {
-  aspect-ratio: 4 / 3.2;
+  grid-template-rows: 1fr;
 }
 
-/* 2 Photos with Different Sizes */
+/* 2 Photos with Different Sizes filling full frame */
 .polaroid-grid.page-grid-two-varied {
-  grid-template-columns: 1.35fr 1fr;
-  align-items: stretch;
-}
-.polaroid-grid.page-grid-two-varied .polaroid-slot-0 {
-  max-width: 310px;
-  align-self: start;
-}
-.polaroid-grid.page-grid-two-varied .polaroid-slot-0 .polaroid-img-wrap {
-  aspect-ratio: 3 / 3.4;
-}
-.polaroid-grid.page-grid-two-varied .polaroid-slot-1 {
-  max-width: 220px;
-  align-self: end;
-}
-.polaroid-grid.page-grid-two-varied .polaroid-slot-1 .polaroid-img-wrap {
-  aspect-ratio: 1 / 1;
-}
-
-/* 2 Stacked Different Sizes */
-.polaroid-grid.page-grid-two-stacked {
-  grid-template-columns: 1fr;
+  grid-template-columns: 1.28fr 1fr;
+  grid-template-rows: 1fr;
   gap: 14px;
 }
-.polaroid-grid.page-grid-two-stacked .polaroid-slot-0 {
-  max-width: 390px;
-  justify-self: start;
+.polaroid-grid.page-grid-two-varied .polaroid-slot-0 {
+  height: 100%;
 }
-.polaroid-grid.page-grid-two-stacked .polaroid-slot-0 .polaroid-img-wrap {
-  aspect-ratio: 16 / 10;
-}
-.polaroid-grid.page-grid-two-stacked .polaroid-slot-1 {
-  max-width: 265px;
-  justify-self: end;
-}
-.polaroid-grid.page-grid-two-stacked .polaroid-slot-1 .polaroid-img-wrap {
-  aspect-ratio: 4 / 3;
+.polaroid-grid.page-grid-two-varied .polaroid-slot-1 {
+  height: 76%;
+  align-self: center;
 }
 
-/* 3 Photos Mixed */
+/* 2 Stacked Different Sizes filling full frame */
+.polaroid-grid.page-grid-two-stacked {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1.18fr 0.92fr;
+  gap: 12px;
+}
+.polaroid-grid.page-grid-two-stacked .polaroid-slot-0 {
+  width: 100%;
+}
+.polaroid-grid.page-grid-two-stacked .polaroid-slot-1 {
+  width: 84%;
+  justify-self: end;
+}
+
+/* 3 Photos Mixed filling full frame */
 .polaroid-grid.page-grid-three-mix {
-  grid-template-columns: 1.12fr 0.88fr;
+  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-rows: 1.12fr 1fr;
+  gap: 12px;
 }
 .polaroid-grid.page-grid-three-mix .polaroid-slot-0 {
   grid-column: 1 / 3;
-  max-width: 400px;
-}
-.polaroid-grid.page-grid-three-mix .polaroid-slot-0 .polaroid-img-wrap {
-  aspect-ratio: 16 / 10;
-}
-.polaroid-grid.page-grid-three-mix .polaroid-slot-1 {
-  max-width: 250px;
-}
-.polaroid-grid.page-grid-three-mix .polaroid-slot-2 {
-  max-width: 210px;
 }
 
-/* 4 Photos Collage */
+/* 4 Photos Collage filling full frame */
 .polaroid-grid.page-grid-four-collage {
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-}
-.polaroid-grid.page-grid-four-collage .polaroid-card {
-  max-width: 245px;
-}
-.polaroid-grid.page-grid-four-collage .polaroid-slot-0 .polaroid-img-wrap,
-.polaroid-grid.page-grid-four-collage .polaroid-slot-3 .polaroid-img-wrap {
-  aspect-ratio: 4 / 3;
-}
-.polaroid-grid.page-grid-four-collage .polaroid-slot-1 .polaroid-img-wrap,
-.polaroid-grid.page-grid-four-collage .polaroid-slot-2 .polaroid-img-wrap {
-  aspect-ratio: 1 / 1;
+  grid-template-columns: 1.08fr 0.92fr;
+  grid-template-rows: 1.06fr 0.94fr;
+  gap: 12px;
 }
 
-/* Clean Polaroid Instant Frame (No IMG_xxxx filename text) */
+/* Clean Polaroid Instant Frame */
 .media-card.polaroid-card {
   position: relative;
   width: 100%;
+  height: 100%;
+  min-height: 0;
   margin: 0;
-  padding: 8px 8px 20px;
+  padding: 7px 7px 18px;
   border-radius: 4px;
   background: var(--bg-polaroid);
   border: 1px solid var(--border);
-  box-shadow: 0 10px 24px rgba(15, 20, 30, 0.13);
+  box-shadow: 0 8px 20px rgba(15, 20, 30, 0.12);
+  display: flex;
+  flex-direction: column;
   cursor: pointer;
   opacity: 0;
-  transform: translateY(18px) rotate(var(--tilt, 0deg)) scale(0.95);
-  animation: polaroidDrop 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform: translateY(14px) rotate(var(--tilt, 0deg)) scale(0.96);
+  animation: polaroidDrop 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   animation-delay: var(--delay, 0ms);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
 }
 
 @keyframes polaroidDrop {
@@ -713,11 +710,11 @@ html, body {
 .media-card.polaroid-card::before {
   content: "";
   position: absolute;
-  top: -7px;
+  top: -6px;
   left: 50%;
   transform: translateX(-50%) rotate(-2deg);
-  width: 48px;
-  height: 14px;
+  width: 44px;
+  height: 12px;
   background: rgba(201, 104, 70, 0.28);
   border-radius: 2px;
   pointer-events: none;
@@ -725,15 +722,16 @@ html, body {
 }
 
 .media-card.polaroid-card:hover {
-  transform: translateY(-6px) rotate(0deg) scale(1.03) !important;
-  box-shadow: 0 18px 36px rgba(15, 20, 30, 0.22);
-  z-index: 4;
+  transform: translateY(-4px) rotate(0deg) scale(1.02) !important;
+  box-shadow: 0 16px 34px rgba(15, 20, 30, 0.2);
+  z-index: 5;
 }
 
 .polaroid-img-wrap {
   position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 2px;
   background: var(--bg-elevated);
@@ -744,11 +742,11 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .media-card.polaroid-card:hover .media-thumb {
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
 .quick-dl-btn {
@@ -1048,44 +1046,52 @@ html, body {
 
 @media (max-width: 900px) {
   .book-perspective {
-    padding: 0 6px;
+    padding: 0 4px;
   }
   .book-edge-btn {
     display: none;
   }
+  .book-cover-card {
+    height: auto;
+    min-height: calc(100dvh - 30px);
+    padding: 16px 14px 16px 28px;
+  }
+  .book-cover-frame {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 14px;
+  }
+  .cover-photo-wrap {
+    height: 260px;
+  }
+  .book-spread-outer {
+    height: auto;
+    min-height: calc(100dvh - 30px);
+  }
   .book-spread {
     grid-template-columns: 1fr;
-    min-height: auto;
+    grid-template-rows: 1fr 1fr;
   }
   .book-spread::after {
     display: none;
   }
-  .page-turn-leaf {
+  .real-flip-leaf {
     width: 100%;
     left: 0 !important;
     transform-origin: left center !important;
-    border-radius: 10px !important;
   }
   .book-page-half {
-    padding: 12px;
+    padding: 10px;
+    min-height: 360px;
   }
   .page-inner-frame {
-    padding: 12px;
+    padding: 10px 12px;
   }
 }
 
 @media (max-width: 640px) {
   .container {
     padding: 6px;
-  }
-  .book-perspective {
-    padding: 0;
-  }
-  .book-cover-card {
-    padding: 16px 14px 18px 28px;
-  }
-  .polaroid-grid.page-grid-two-varied {
-    grid-template-columns: 1.25fr 1fr;
   }
   .quick-dl-btn {
     opacity: 0.9;
