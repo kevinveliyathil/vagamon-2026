@@ -11,19 +11,19 @@
   <meta property="og:site_name" content="Friends Forever · VAGAMON 2026" />
   <meta property="og:url" content="https://kevinveliyathil.github.io/vagamon-2026/" />
   <meta property="og:title" content="Friends Forever — VAGAMON 2026" />
-  <meta property="og:description" content="Open our Vagamon 2026 memory book — flip pages and download every photo & video in full resolution." />
+  <meta property="og:description" content="Open our Vagamon 2026 memory book — swipe pages and download every photo & video in full resolution." />
   <meta property="og:image" content="https://kevinveliyathil.github.io/vagamon-2026/book-cover.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1600" />
   <meta property="og:image:height" content="1200" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Friends Forever — VAGAMON 2026" />
-  <meta name="twitter:description" content="Open our Vagamon 2026 memory book — flip pages and download every photo & video in full resolution." />
+  <meta name="twitter:description" content="Open our Vagamon 2026 memory book — swipe pages and download every photo & video in full resolution." />
   <meta name="twitter:image" content="https://kevinveliyathil.github.io/vagamon-2026/book-cover.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261227h" />
+  <link rel="stylesheet" href="./styles.css?v=20261228a" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -59,64 +59,25 @@
       </div>
     </section>
 
-    <!-- Pure Memory Book Experience -->
+    <!-- Pure Book Canvas (No Bottom Bars) -->
     <section class="gallery-section hidden" id="gallerySection">
       <div class="book-stage" id="bookStage">
-        <!-- Interactive Book Canvas -->
-        <div class="book-perspective" id="bookPerspective">
-          <div class="book-viewport" id="bookViewport"></div>
-        </div>
-
-        <!-- Book Page Flipper Controls -->
-        <div class="book-controls" id="bookControls">
-          <button class="book-nav-btn" id="bookPrevBtn" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Previous Page</span>
+        <div class="book-shell">
+          <button class="book-edge-btn prev" id="bookPrevEdge" type="button" aria-label="Previous page">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
 
-          <div class="book-page-indicator">
-            <span id="bookPageText">Cover</span>
-            <div class="book-dots" id="bookDots"></div>
+          <div class="book-perspective" id="bookPerspective">
+            <div class="book-viewport" id="bookViewport"></div>
           </div>
 
-          <button class="book-nav-btn primary" id="bookNextBtn" type="button">
-            <span id="bookNextLabel">Open Book</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          <button class="book-edge-btn next" id="bookNextEdge" type="button" aria-label="Next page">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </div>
-
-        <!-- Compact Book Tools Bar (Placed cleanly below the book) -->
-        <div class="book-tools-bar">
-          <div class="filter-tabs" role="tablist" aria-label="Media type filter">
-            <button class="filter-tab active" data-filter="all" type="button">All</button>
-            <button class="filter-tab" data-filter="photo" type="button">Photos</button>
-            <button class="filter-tab" data-filter="video" type="button">Videos</button>
-          </div>
-
-          <select id="sortSelect" class="sort-select" aria-label="Sort by date and time">
-            <option value="oldest">Time &amp; Date: Oldest First</option>
-            <option value="newest">Time &amp; Date: Newest First</option>
-          </select>
-
-          <div class="search-wrap">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" id="searchInput" placeholder="Find photo…" aria-label="Search photos and videos" />
-          </div>
-
-          <button class="btn-secondary" id="toggleSelectModeBtn" type="button">Select</button>
-          <button class="btn-primary hidden" id="downloadSelectedBtn" type="button">Download (0)</button>
-        </div>
-      </div>
-
-      <div class="empty-gallery hidden" id="emptyGallery">
-        <p>No photos or videos match this filter yet.</p>
       </div>
     </section>
   </main>
-
-  <footer class="footer">
-    <p id="footerNote">Friends Forever · Vagamon 2026 · 100% Original Resolution</p>
-  </footer>
 
   <!-- Floating Bottom-Right Theme Toggle -->
   <button class="floating-theme-btn" id="themeToggleBtn" type="button" title="Switch Light / Dark Theme" aria-label="Toggle light or dark theme">
@@ -130,7 +91,7 @@
     <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
 
     <div class="lightbox-top">
-      <div class="lightbox-counter" id="lightboxCounter">1 / 75</div>
+      <div class="lightbox-counter" id="lightboxCounter">1 / 60</div>
       <div class="lightbox-top-actions">
         <div class="zoom-pill-group" id="zoomControls">
           <button class="lb-icon-btn" id="lbZoomOutBtn" type="button" title="Zoom out (-)" aria-label="Zoom out">
@@ -186,8 +147,8 @@
   <!-- Toast notification -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./config.js?v=20261227h"></script>
-  <script src="./drive-api.js?v=20261227h"></script>
-  <script src="./app.js?v=20261227h"></script>
+  <script src="./config.js?v=20261228a"></script>
+  <script src="./drive-api.js?v=20261228a"></script>
+  <script src="./app.js?v=20261228a"></script>
 </body>
 </html>

@@ -4,20 +4,25 @@ const {
   loadMemories
 } = window.DriveApi;
 
-const POLAROID_TILTS = [-2.4, 1.8, -1.5, 2.2];
+const POLAROID_TILTS = [-2.6, 2.1, -1.7, 2.4, -2.0, 1.5];
+
+// Varied spread recipes: [leftCount, leftLayout, rightCount, rightLayout]
+const SPREAD_RECIPES = [
+  { leftCount: 1, leftClass: "page-grid-one", rightCount: 4, rightClass: "page-grid-four-collage" },
+  { leftCount: 2, leftClass: "page-grid-two-varied", rightCount: 2, rightClass: "page-grid-two-stacked" },
+  { leftCount: 4, leftClass: "page-grid-four-collage", rightCount: 1, rightClass: "page-grid-one" },
+  { leftCount: 1, leftClass: "page-grid-one", rightCount: 3, rightClass: "page-grid-three-mix" },
+  { leftCount: 2, leftClass: "page-grid-two-stacked", rightCount: 4, rightClass: "page-grid-four-collage" }
+];
 
 const state = {
   mode: "demo",
   chapters: [],
+  spreads: [],
   bookPageIndex: 0, // 0 = closed cover, 1..N = open 2-page spreads
   bookTurnDir: "next",
-  filter: "all", // "all" | "photo" | "video"
-  sortOrder: "oldest", // "oldest" | "newest"
-  search: "",
-  selectMode: false,
-  selectedIds: new Set(),
+  items: [],
   lightboxIndex: -1,
-  filteredItems: [],
   zoom: 1,
   panX: 0,
   panY: 0,
@@ -27,12 +32,15 @@ const state = {
   dragStartY: 0,
   panStartX: 0,
   panStartY: 0,
-  touchStartX: 0
+  bookSwipeActive: false,
+  bookSwipeStartX: 0,
+  bookSwipeStartY: 0,
+  bookSwipeMoved: false,
+  wheelCooldown: 0
 };
 
 const el = {
   floatingMotes: document.getElementById("floatingMotes"),
-  footerNote: document.getElementById("footerNote"),
   themeToggleBtn: document.getElementById("themeToggleBtn"),
   themeLabel: document.getElementById("themeLabel"),
 
@@ -47,21 +55,9 @@ const el = {
   loadDemoFallbackBtn: document.getElementById("loadDemoFallbackBtn"),
 
   gallerySection: document.getElementById("gallerySection"),
-  filterTabs: Array.from(document.querySelectorAll(".filter-tab")),
-  sortSelect: document.getElementById("sortSelect"),
-  searchInput: document.getElementById("searchInput"),
-  toggleSelectModeBtn: document.getElementById("toggleSelectModeBtn"),
-  downloadSelectedBtn: document.getElementById("downloadSelectedBtn"),
-  emptyGallery: document.getElementById("emptyGallery"),
-
-  bookStage: document.getElementById("bookStage"),
   bookViewport: document.getElementById("bookViewport"),
-  bookControls: document.getElementById("bookControls"),
-  bookPrevBtn: document.getElementById("bookPrevBtn"),
-  bookNextBtn: document.getElementById("bookNextBtn"),
-  bookNextLabel: document.getElementById("bookNextLabel"),
-  bookPageText: document.getElementById("bookPageText"),
-  bookDots: document.getElementById("bookDots"),
+  bookPrevEdge: document.getElementById("bookPrevEdge"),
+  bookNextEdge: document.getElementById("bookNextEdge"),
 
   lightbox: document.getElementById("lightbox"),
   lightboxBackdrop: document.getElementById("lightboxBackdrop"),
@@ -91,19 +87,18 @@ const el = {
 };
 
 let toastTimer = null;
+let autoSyncTimer = null;
 
 function init() {
   applySiteTextAndTheme();
   spawnFloatingMotes();
   bindEvents();
-  fetchAndRender();
+  fetchAndRender(false);
 }
 
 function applySiteTextAndTheme() {
   const cfg = window.MEMORIES_CONFIG || {};
-  const site = cfg.site || {};
   const book = cfg.book || {};
-  if (site.footerNote) el.footerNote.textContent = site.footerNote;
   document.title = `${book.title || "Friends Forever"} — ${book.tripName || "VAGAMON 2026"}`;
 
   const savedTheme = localStorage.getItem("travel_vault_theme_v2");
@@ -146,37 +141,27 @@ function bindEvents() {
     fetchAndRender(true);
   });
 
-  el.bookPrevBtn.addEventListener("click", () => turnBookPage(-1));
-  el.bookNextBtn.addEventListener("click", () => turnBookPage(1));
+  el.bookPrevEdge.addEventListener("click", () => turnBookPage(-1));
+  el.bookNextEdge.addEventListener("click", () => turnBookPage(1));
 
-  for (const tab of el.filterTabs) {
-    tab.addEventListener("click", () => {
-      state.filter = tab.dataset.filter;
-      for (const t of el.filterTabs) t.classList.toggle("active", t === tab);
-      state.bookPageIndex = state.bookPageIndex > 0 ? 1 : 0;
-      renderBook();
-    });
-  }
+  // Unified Interactive 3D Swipe / Drag-to-Flip for Phone Touch & Laptop Mouse
+  bindBookSwipeAndDrag();
 
-  el.sortSelect.addEventListener("change", (e) => {
-    state.sortOrder = e.target.value;
-    renderBook();
-  });
-
-  el.searchInput.addEventListener("input", (e) => {
-    state.search = e.target.value.trim().toLowerCase();
-    if (state.search && state.bookPageIndex === 0) state.bookPageIndex = 1;
-    renderBook();
-  });
-
-  el.toggleSelectModeBtn.addEventListener("click", () => {
-    state.selectMode = !state.selectMode;
-    if (!state.selectMode) state.selectedIds.clear();
-    updateSelectionUI();
-    renderBook();
-  });
-
-  el.downloadSelectedBtn.addEventListener("click", downloadSelectedItems);
+  // Laptop Trackpad horizontal two-finger swipe to flip pages
+  el.bookViewport.addEventListener(
+    "wheel",
+    (e) => {
+      if (!el.lightbox.classList.contains("hidden")) return;
+      if (Math.abs(e.deltaX) > 28 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - state.wheelCooldown < 550) return;
+        state.wheelCooldown = now;
+        turnBookPage(e.deltaX > 0 ? 1 : -1);
+      }
+    },
+    { passive: false }
+  );
 
   // Lightbox & Smooth Zoom / Pan
   el.lbCloseBtn.addEventListener("click", closeLightbox);
@@ -189,7 +174,7 @@ function bindEvents() {
   el.lbZoomResetBtn.addEventListener("click", () => resetZoom());
 
   el.lbDownloadBtn.addEventListener("click", () => {
-    const item = state.filteredItems[state.lightboxIndex];
+    const item = state.items[state.lightboxIndex];
     if (item) downloadOriginal(item, el.lbDownloadBtn, el.lbDownloadLabel);
   });
 
@@ -229,7 +214,7 @@ function bindEvents() {
     }
   });
 
-  const endPointer = (e) => {
+  const endLbPointer = (e) => {
     if (!state.isDragging) return;
     state.isDragging = false;
     el.lbPanLayer.classList.remove("is-dragging");
@@ -241,9 +226,10 @@ function bindEvents() {
       else setZoom(2.1);
     }
   };
-  el.lbPanLayer.addEventListener("pointerup", endPointer);
-  el.lbPanLayer.addEventListener("pointercancel", endPointer);
+  el.lbPanLayer.addEventListener("pointerup", endLbPointer);
+  el.lbPanLayer.addEventListener("pointercancel", endLbPointer);
 
+  // Keyboard navigation
   document.addEventListener("keydown", (e) => {
     if (!el.lightbox.classList.contains("hidden")) {
       if (e.key === "Escape") closeLightbox();
@@ -253,7 +239,7 @@ function bindEvents() {
       else if (e.key === "-" || e.key === "_") stepZoom(-0.5);
       else if (e.key === "0") resetZoom();
       else if (e.key.toLowerCase() === "d") {
-        const item = state.filteredItems[state.lightboxIndex];
+        const item = state.items[state.lightboxIndex];
         if (item) downloadOriginal(item, el.lbDownloadBtn, el.lbDownloadLabel);
       }
       return;
@@ -263,10 +249,12 @@ function bindEvents() {
     else if (e.key === "ArrowLeft") turnBookPage(-1);
   });
 
+  // Mobile swipe inside Lightbox when not zoomed
+  let lbTouchX = 0;
   el.lightboxStage.addEventListener(
     "touchstart",
     (e) => {
-      state.touchStartX = e.changedTouches[0].screenX;
+      lbTouchX = e.changedTouches[0].screenX;
     },
     { passive: true }
   );
@@ -274,27 +262,58 @@ function bindEvents() {
     "touchend",
     (e) => {
       if (state.zoom > 1.05) return;
-      const dx = e.changedTouches[0].screenX - state.touchStartX;
+      const dx = e.changedTouches[0].screenX - lbTouchX;
       if (Math.abs(dx) > 55) navigateLightbox(dx > 0 ? -1 : 1);
     },
     { passive: true }
   );
+}
 
-  el.bookViewport.addEventListener(
-    "touchstart",
-    (e) => {
-      state.touchStartX = e.changedTouches[0].screenX;
-    },
-    { passive: true }
-  );
-  el.bookViewport.addEventListener(
-    "touchend",
-    (e) => {
-      const dx = e.changedTouches[0].screenX - state.touchStartX;
-      if (Math.abs(dx) > 65) turnBookPage(dx > 0 ? -1 : 1);
-    },
-    { passive: true }
-  );
+function bindBookSwipeAndDrag() {
+  const startDrag = (x, y) => {
+    state.bookSwipeActive = true;
+    state.bookSwipeMoved = false;
+    state.bookSwipeStartX = x;
+    state.bookSwipeStartY = y;
+    el.bookViewport.classList.add("is-dragging");
+  };
+
+  const moveDrag = (x, y) => {
+    if (!state.bookSwipeActive) return;
+    const dx = x - state.bookSwipeStartX;
+    const dy = y - state.bookSwipeStartY;
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+      state.bookSwipeMoved = true;
+      const tilt = Math.max(-14, Math.min(14, -(dx / 22)));
+      el.bookViewport.style.transition = "none";
+      el.bookViewport.style.transform = `rotateY(${tilt}deg)`;
+    }
+  };
+
+  const endDrag = (x) => {
+    if (!state.bookSwipeActive) return;
+    state.bookSwipeActive = false;
+    el.bookViewport.classList.remove("is-dragging");
+    el.bookViewport.style.transform = "";
+    el.bookViewport.style.transition = "";
+    const dx = x - state.bookSwipeStartX;
+    if (Math.abs(dx) > 48 && state.bookSwipeMoved) {
+      turnBookPage(dx < 0 ? 1 : -1);
+    }
+  };
+
+  // Phone touch swipe
+  el.bookViewport.addEventListener("touchstart", (e) => startDrag(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.bookViewport.addEventListener("touchmove", (e) => moveDrag(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.bookViewport.addEventListener("touchend", (e) => endDrag(e.changedTouches[0].clientX), { passive: true });
+
+  // Laptop mouse drag-to-flip
+  el.bookViewport.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || e.target.closest("button")) return;
+    startDrag(e.clientX, e.clientY);
+  });
+  window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+  window.addEventListener("mouseup", (e) => endDrag(e.clientX));
 }
 
 async function fetchAndRender(forceDemo = false) {
@@ -306,6 +325,9 @@ async function fetchAndRender(forceDemo = false) {
     const result = await loadMemories({ forceDemo });
     state.mode = result.mode;
     state.chapters = result.chapters;
+    state.items = state.chapters.flatMap((c) => c.items);
+    state.spreads = buildVariedSpreads(state.items);
+
     el.loadingState.classList.add("hidden");
 
     if (state.mode === "demo") {
@@ -315,14 +337,15 @@ async function fetchAndRender(forceDemo = false) {
       el.statusBanner.classList.add("hidden");
     }
 
-    if (state.chapters.length === 0) {
+    if (state.items.length === 0) {
       el.errorMessage.textContent = "No photos or videos found yet.";
       el.errorState.classList.remove("hidden");
       return;
     }
 
     el.gallerySection.classList.remove("hidden");
-    renderBook();
+    renderBook(false);
+    startLiveSyncLoop();
   } catch (err) {
     el.loadingState.classList.add("hidden");
     el.errorMessage.textContent = `${err.message}.`;
@@ -330,64 +353,102 @@ async function fetchAndRender(forceDemo = false) {
   }
 }
 
-function computeFilteredItems() {
-  const allItems = state.chapters.flatMap((c) => c.items);
-  const filteredBase = allItems.filter((item) => {
-    if (state.filter !== "all" && item.type !== state.filter) return false;
-    if (state.search) {
-      const hay = `${item.name} ${formatDate(item.createdTime)}`.toLowerCase();
-      if (!hay.includes(state.search)) return false;
+function startLiveSyncLoop() {
+  if (autoSyncTimer) clearInterval(autoSyncTimer);
+  if (state.mode === "demo") return;
+
+  autoSyncTimer = setInterval(async () => {
+    if (document.visibilityState !== "visible") return;
+    if (!el.lightbox.classList.contains("hidden")) return;
+
+    try {
+      const prevIds = new Set(state.items.map((i) => i.id));
+      const next = await loadMemories();
+      const nextItems = next.chapters.flatMap((c) => c.items);
+      const added = nextItems.filter((i) => !prevIds.has(i.id)).length;
+      if (added === 0 && nextItems.length === prevIds.size) return;
+
+      state.mode = next.mode;
+      state.chapters = next.chapters;
+      state.items = nextItems;
+      state.spreads = buildVariedSpreads(state.items);
+      if (state.bookPageIndex > state.spreads.length) {
+        state.bookPageIndex = state.spreads.length;
+      }
+      renderBook(false);
+      if (added > 0) {
+        showToast(`${added} new ${added === 1 ? "photo" : "photos"} synced from Drive`);
+      }
+    } catch {
+      // Silent retry
     }
-    return true;
-  });
-
-  state.filteredItems = state.sortOrder === "newest" ? [...filteredBase].reverse() : filteredBase;
-  return state.filteredItems;
+  }, 25000);
 }
 
-function getBookPageSize() {
-  const cfg = window.MEMORIES_CONFIG || {};
-  return (cfg.book && cfg.book.photosPerPage) || 4;
+/**
+ * Splits chronologically ordered items into varied multi-size scrapbook spreads:
+ * e.g. 1 large + 4 collage, 2 varied + 2 stacked, 4 collage + 1 large, 1 large + 3 mix, etc.
+ */
+function buildVariedSpreads(items) {
+  const spreads = [];
+  let cursor = 0;
+  let recipeIdx = 0;
+
+  while (cursor < items.length) {
+    const recipe = SPREAD_RECIPES[recipeIdx % SPREAD_RECIPES.length];
+    const remaining = items.length - cursor;
+
+    let leftCount = Math.min(recipe.leftCount, remaining);
+    let rightCount = Math.min(recipe.rightCount, Math.max(0, remaining - leftCount));
+
+    // Prevent awkward single-photo trailing spread when we can fit cleanly
+    const leftItems = items.slice(cursor, cursor + leftCount).map((item, i) => ({
+      item,
+      globalIndex: cursor + i
+    }));
+    const rightItems = items.slice(cursor + leftCount, cursor + leftCount + rightCount).map((item, i) => ({
+      item,
+      globalIndex: cursor + leftCount + i
+    }));
+
+    spreads.push({
+      leftItems,
+      leftClass: resolveGridClass(leftItems.length, recipe.leftClass),
+      rightItems,
+      rightClass: resolveGridClass(rightItems.length, recipe.rightClass)
+    });
+
+    cursor += leftCount + rightCount;
+    recipeIdx++;
+  }
+  return spreads;
 }
 
-function getTotalBookSpreads(items) {
-  return Math.max(1, Math.ceil(items.length / getBookPageSize()));
+function resolveGridClass(count, preferredClass) {
+  if (count <= 1) return "page-grid-one";
+  if (count === 2) {
+    return preferredClass === "page-grid-two-stacked" ? "page-grid-two-stacked" : "page-grid-two-varied";
+  }
+  if (count === 3) return "page-grid-three-mix";
+  return "page-grid-four-collage";
 }
 
 function turnBookPage(delta) {
-  const items = state.filteredItems;
-  const maxPage = getTotalBookSpreads(items);
+  const maxPage = state.spreads.length;
   const next = state.bookPageIndex + delta;
   if (next < 0 || next > maxPage) return;
 
   state.bookTurnDir = delta > 0 ? "next" : "prev";
   state.bookPageIndex = next;
   renderBook(true);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function jumpToBookPage(pageIdx) {
-  if (pageIdx === state.bookPageIndex) return;
-  state.bookTurnDir = pageIdx > state.bookPageIndex ? "next" : "prev";
-  state.bookPageIndex = pageIdx;
-  renderBook(true);
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderBook(animateTurn = false) {
-  const items = computeFilteredItems();
-  if (items.length === 0) {
-    el.emptyGallery.classList.remove("hidden");
-    el.bookViewport.innerHTML = "";
-    el.bookControls.classList.add("hidden");
-    return;
-  }
-
-  el.emptyGallery.classList.add("hidden");
-  el.bookControls.classList.remove("hidden");
-
-  const totalSpreads = getTotalBookSpreads(items);
+  const totalSpreads = state.spreads.length;
   if (state.bookPageIndex > totalSpreads) state.bookPageIndex = totalSpreads;
+
+  el.bookPrevEdge.disabled = state.bookPageIndex <= 0;
+  el.bookNextEdge.disabled = state.bookPageIndex >= totalSpreads;
 
   el.bookViewport.classList.remove("turn-next", "turn-prev");
   if (animateTurn) {
@@ -397,29 +458,20 @@ function renderBook(animateTurn = false) {
 
   el.bookViewport.innerHTML = "";
   if (state.bookPageIndex === 0) {
-    el.bookViewport.appendChild(buildBookCoverNode(items, totalSpreads));
-    el.bookPageText.textContent = `Cover · ${totalSpreads} Spreads`;
-    el.bookPrevBtn.disabled = true;
-    el.bookNextBtn.disabled = false;
-    el.bookNextLabel.textContent = "Open Book";
+    el.bookViewport.appendChild(buildBookCoverNode(totalSpreads));
   } else {
-    el.bookViewport.appendChild(buildBookSpreadNode(items, state.bookPageIndex, totalSpreads));
-    el.bookPageText.textContent = `Spread ${state.bookPageIndex} of ${totalSpreads}`;
-    el.bookPrevBtn.disabled = false;
-    el.bookNextBtn.disabled = state.bookPageIndex >= totalSpreads;
-    el.bookNextLabel.textContent = state.bookPageIndex >= totalSpreads ? "End of Book" : "Next Page";
+    const spreadData = state.spreads[state.bookPageIndex - 1];
+    el.bookViewport.appendChild(buildBookSpreadNode(spreadData, state.bookPageIndex, totalSpreads));
   }
-
-  renderBookDots(totalSpreads);
 }
 
-function buildBookCoverNode(items, totalSpreads) {
+function buildBookCoverNode(totalSpreads) {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
 
   const cover = document.createElement("article");
   cover.className = "book-cover-card";
-  cover.addEventListener("click", (e) => {
-    if (!e.target.closest("button")) turnBookPage(1);
+  cover.addEventListener("click", () => {
+    if (!state.bookSwipeMoved) turnBookPage(1);
   });
 
   const frame = document.createElement("div");
@@ -440,7 +492,7 @@ function buildBookCoverNode(items, totalSpreads) {
 
   const sub = document.createElement("p");
   sub.className = "cover-trip-tag";
-  sub.textContent = `${items.length} Memories · Full Resolution`;
+  sub.textContent = `${state.items.length} Memories · Full Resolution`;
   titleBox.appendChild(sub);
   frame.appendChild(titleBox);
 
@@ -449,10 +501,11 @@ function buildBookCoverNode(items, totalSpreads) {
 
   const img = document.createElement("img");
   img.className = "cover-photo-img";
-  img.src = cfg.coverImage || items[0].thumbnailUrl;
+  img.src = cfg.coverImage || state.items[0].thumbnailUrl;
   img.alt = `${cfg.title || "Friends Forever"} Cover`;
+  img.draggable = false;
   img.onerror = () => {
-    if (items[0]) img.src = items[0].thumbnailUrl;
+    if (state.items[0]) img.src = state.items[0].thumbnailUrl;
   };
   photoWrap.appendChild(img);
   frame.appendChild(photoWrap);
@@ -462,33 +515,21 @@ function buildBookCoverNode(items, totalSpreads) {
   quote.textContent = `"${cfg.coverQuote || "Good times and crazy friends make the best memories."}"`;
   frame.appendChild(quote);
 
-  const openBtn = document.createElement("button");
-  openBtn.type = "button";
-  openBtn.className = "cover-open-btn";
-  openBtn.textContent = "Open Memory Book →";
-  openBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    turnBookPage(1);
-  });
-  frame.appendChild(openBtn);
+  const hint = document.createElement("span");
+  hint.className = "cover-swipe-hint";
+  hint.textContent = "Tap or swipe left to open →";
+  frame.appendChild(hint);
 
   cover.appendChild(frame);
   return cover;
 }
 
-function buildBookSpreadNode(items, spreadNum, totalSpreads) {
+function buildBookSpreadNode(spreadData, spreadNum, totalSpreads) {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
   const quotes = Array.isArray(cfg.quotes) && cfg.quotes.length > 0
     ? cfg.quotes
     : [{ chapter: "Friends Forever", quote: "Memories captured once, cherished forever." }];
   const pageQuote = quotes[(spreadNum - 1) % quotes.length];
-
-  const pageSize = getBookPageSize();
-  const start = (spreadNum - 1) * pageSize;
-  const spreadItems = items.slice(start, start + pageSize);
-  const splitAt = Math.ceil(spreadItems.length / 2);
-  const leftItems = spreadItems.slice(0, splitAt);
-  const rightItems = spreadItems.slice(splitAt);
 
   const outer = document.createElement("div");
   outer.className = "book-spread-outer";
@@ -496,35 +537,35 @@ function buildBookSpreadNode(items, spreadNum, totalSpreads) {
   const spread = document.createElement("section");
   spread.className = "book-spread";
 
-  // Left Page (Day/Chapter + Quote + Polaroids)
-  const leftPage = buildHalfPage({
-    items: leftItems,
-    globalOffset: start,
-    topLeft: pageQuote.chapter,
-    topRight: cfg.tripName || "VAGAMON 2026",
-    quoteText: pageQuote.quote,
-    pageNumber: spreadNum * 2 - 1,
-    footerRight: cfg.title || "Friends Forever"
-  });
-  spread.appendChild(leftPage);
+  spread.appendChild(
+    buildHalfPage({
+      entries: spreadData.leftItems,
+      gridClass: spreadData.leftClass,
+      topLeft: pageQuote.chapter,
+      topRight: cfg.tripName || "VAGAMON 2026",
+      quoteText: pageQuote.quote,
+      pageNumber: spreadNum * 2 - 1,
+      footerRight: cfg.title || "Friends Forever"
+    })
+  );
 
-  // Right Page (Polaroids + Next Story Hint)
-  const rightPage = buildHalfPage({
-    items: rightItems,
-    globalOffset: start + leftItems.length,
-    topLeft: cfg.title || "Friends Forever",
-    topRight: `${spreadItems.length} Frames`,
-    quoteText: null,
-    pageNumber: spreadNum * 2,
-    footerRight: `${spreadNum} / ${totalSpreads}`
-  });
-  spread.appendChild(rightPage);
+  spread.appendChild(
+    buildHalfPage({
+      entries: spreadData.rightItems,
+      gridClass: spreadData.rightClass,
+      topLeft: cfg.title || "Friends Forever",
+      topRight: `${spreadData.leftItems.length + spreadData.rightItems.length} Frames`,
+      quoteText: null,
+      pageNumber: spreadNum * 2,
+      footerRight: `${spreadNum} / ${totalSpreads}`
+    })
+  );
 
   outer.appendChild(spread);
   return outer;
 }
 
-function buildHalfPage({ items, globalOffset, topLeft, topRight, quoteText, pageNumber, footerRight }) {
+function buildHalfPage({ entries, gridClass, topLeft, topRight, quoteText, pageNumber, footerRight }) {
   const half = document.createElement("div");
   half.className = "book-page-half";
 
@@ -553,11 +594,10 @@ function buildHalfPage({ items, globalOffset, topLeft, topRight, quoteText, page
   }
 
   const grid = document.createElement("div");
-  grid.className = "polaroid-grid";
-  if (items.length === 1) grid.classList.add("single-slot");
+  grid.className = `polaroid-grid ${gridClass}`;
 
-  items.forEach((item, idx) => {
-    const card = createPolaroidCard(item, globalOffset + idx, idx);
+  entries.forEach(({ item, globalIndex }, localIdx) => {
+    const card = createPolaroidCard(item, globalIndex, localIdx);
     grid.appendChild(card);
   });
   frame.appendChild(grid);
@@ -578,23 +618,20 @@ function buildHalfPage({ items, globalOffset, topLeft, topRight, quoteText, page
 
 function createPolaroidCard(item, globalIndex, localIdx) {
   const card = document.createElement("article");
-  card.className = "media-card polaroid-card";
+  card.className = `media-card polaroid-card polaroid-slot-${localIdx}`;
   card.style.setProperty("--tilt", `${POLAROID_TILTS[globalIndex % POLAROID_TILTS.length]}deg`);
   card.style.setProperty("--delay", `${localIdx * 85}ms`);
-  if (state.selectedIds.has(item.id)) card.classList.add("selected");
   card.tabIndex = 0;
 
   card.addEventListener("click", (e) => {
-    if (e.target.closest(".quick-dl-btn")) return;
-    if (state.selectMode) toggleItemSelected(item.id, card);
-    else openLightbox(globalIndex);
+    if (e.target.closest(".quick-dl-btn") || state.bookSwipeMoved) return;
+    openLightbox(globalIndex);
   });
 
   card.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (state.selectMode) toggleItemSelected(item.id, card);
-      else openLightbox(globalIndex);
+      openLightbox(globalIndex);
     }
   });
 
@@ -606,6 +643,7 @@ function createPolaroidCard(item, globalIndex, localIdx) {
   img.src = item.thumbnailUrl;
   img.alt = item.name;
   img.loading = "lazy";
+  img.draggable = false;
   imgWrap.appendChild(img);
 
   if (item.type === "video") {
@@ -613,13 +651,6 @@ function createPolaroidCard(item, globalIndex, localIdx) {
     vBadge.className = "video-badge";
     vBadge.textContent = item.durationMs ? `▶ ${formatDuration(item.durationMs)}` : "▶ Video";
     imgWrap.appendChild(vBadge);
-  }
-
-  if (state.selectMode) {
-    const box = document.createElement("span");
-    box.className = "select-checkbox";
-    box.textContent = state.selectedIds.has(item.id) ? "✓" : "";
-    imgWrap.appendChild(box);
   }
 
   card.appendChild(imgWrap);
@@ -644,47 +675,6 @@ function createPolaroidCard(item, globalIndex, localIdx) {
   return card;
 }
 
-function renderBookDots(totalSpreads) {
-  el.bookDots.innerHTML = "";
-  for (let p = 0; p <= totalSpreads; p++) {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = "book-dot";
-    if (p === state.bookPageIndex) dot.classList.add("active");
-    dot.setAttribute("aria-label", p === 0 ? "Book Cover" : `Spread ${p}`);
-    dot.title = p === 0 ? "Cover" : `Spread ${p}`;
-    dot.addEventListener("click", () => jumpToBookPage(p));
-    el.bookDots.appendChild(dot);
-  }
-}
-
-function toggleItemSelected(id, cardEl) {
-  if (state.selectedIds.has(id)) state.selectedIds.delete(id);
-  else state.selectedIds.add(id);
-  cardEl.classList.toggle("selected", state.selectedIds.has(id));
-  const box = cardEl.querySelector(".select-checkbox");
-  if (box) box.textContent = state.selectedIds.has(id) ? "✓" : "";
-  updateSelectionUI();
-}
-
-function updateSelectionUI() {
-  el.toggleSelectModeBtn.textContent = state.selectMode ? "Cancel" : "Select";
-  const count = state.selectedIds.size;
-  el.downloadSelectedBtn.classList.toggle("hidden", !state.selectMode || count === 0);
-  el.downloadSelectedBtn.textContent = `Download (${count})`;
-}
-
-async function downloadSelectedItems() {
-  const chosen = state.filteredItems.filter((item) => state.selectedIds.has(item.id));
-  if (chosen.length === 0) return;
-
-  showToast(`Starting ${chosen.length} full-resolution download${chosen.length > 1 ? "s" : ""}…`);
-  for (const item of chosen) {
-    await downloadOriginal(item);
-    await new Promise((r) => setTimeout(r, 350));
-  }
-}
-
 /* ==================== LIGHTBOX + SMOOTH ZOOM & DRAG PAN ==================== */
 
 function openLightbox(index) {
@@ -707,7 +697,7 @@ function closeLightbox() {
 }
 
 function navigateLightbox(delta) {
-  const total = state.filteredItems.length;
+  const total = state.items.length;
   if (total === 0) return;
   state.lightboxIndex = (state.lightboxIndex + delta + total) % total;
   resetZoom(false);
@@ -747,10 +737,10 @@ function applyZoomTransform(smooth = true) {
 }
 
 function renderLightboxItem() {
-  const item = state.filteredItems[state.lightboxIndex];
+  const item = state.items[state.lightboxIndex];
   if (!item) return;
 
-  el.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${state.filteredItems.length}`;
+  el.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${state.items.length}`;
   el.lbFilename.textContent = item.name;
 
   const specParts = [];
