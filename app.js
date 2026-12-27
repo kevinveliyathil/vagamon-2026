@@ -6,7 +6,6 @@ const {
 
 const POLAROID_TILTS = [-2.6, 2.1, -1.7, 2.4, -2.0, 1.5];
 
-// Varied spread recipes: [leftCount, leftLayout, rightCount, rightLayout]
 const SPREAD_RECIPES = [
   { leftCount: 1, leftClass: "page-grid-one", rightCount: 4, rightClass: "page-grid-four-collage" },
   { leftCount: 2, leftClass: "page-grid-two-varied", rightCount: 2, rightClass: "page-grid-two-stacked" },
@@ -41,8 +40,6 @@ const state = {
 
 const el = {
   floatingMotes: document.getElementById("floatingMotes"),
-  themeToggleBtn: document.getElementById("themeToggleBtn"),
-  themeLabel: document.getElementById("themeLabel"),
 
   statusBanner: document.getElementById("statusBanner"),
   statusBannerMsg: document.getElementById("statusBannerMsg"),
@@ -78,7 +75,6 @@ const el = {
   lbFallback: document.getElementById("lbFallback"),
   lbFallbackMsg: document.getElementById("lbFallbackMsg"),
   lbOpenDriveLink: document.getElementById("lbOpenDriveLink"),
-  lbFilename: document.getElementById("lbFilename"),
   lbSpecs: document.getElementById("lbSpecs"),
   lbDownloadBtn: document.getElementById("lbDownloadBtn"),
   lbDownloadLabel: document.getElementById("lbDownloadLabel"),
@@ -90,26 +86,17 @@ let toastTimer = null;
 let autoSyncTimer = null;
 
 function init() {
-  applySiteTextAndTheme();
+  applySiteTitleAndLightTheme();
   spawnFloatingMotes();
   bindEvents();
   fetchAndRender(false);
 }
 
-function applySiteTextAndTheme() {
+function applySiteTitleAndLightTheme() {
   const cfg = window.MEMORIES_CONFIG || {};
   const book = cfg.book || {};
   document.title = `${book.title || "Friends Forever"} — ${book.tripName || "VAGAMON 2026"}`;
-
-  const savedTheme = localStorage.getItem("travel_vault_theme_v2");
-  const initialTheme = savedTheme || (cfg.ui && cfg.ui.defaultTheme) || "light";
-  setTheme(initialTheme, false);
-}
-
-function setTheme(theme, persist = true) {
-  document.documentElement.setAttribute("data-theme", theme);
-  if (el.themeLabel) el.themeLabel.textContent = theme === "dark" ? "Light" : "Dark";
-  if (persist) localStorage.setItem("travel_vault_theme_v2", theme);
+  document.documentElement.setAttribute("data-theme", "light");
 }
 
 function spawnFloatingMotes() {
@@ -129,11 +116,6 @@ function spawnFloatingMotes() {
 }
 
 function bindEvents() {
-  el.themeToggleBtn.addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme");
-    setTheme(current === "dark" ? "light" : "dark", true);
-  });
-
   el.dismissBannerBtn.addEventListener("click", () => el.statusBanner.classList.add("hidden"));
   el.retryLoadBtn.addEventListener("click", () => fetchAndRender(false));
   el.loadDemoFallbackBtn.addEventListener("click", () => {
@@ -144,10 +126,8 @@ function bindEvents() {
   el.bookPrevEdge.addEventListener("click", () => turnBookPage(-1));
   el.bookNextEdge.addEventListener("click", () => turnBookPage(1));
 
-  // Unified Interactive 3D Swipe / Drag-to-Flip for Phone Touch & Laptop Mouse
   bindBookSwipeAndDrag();
 
-  // Laptop Trackpad horizontal two-finger swipe to flip pages
   el.bookViewport.addEventListener(
     "wheel",
     (e) => {
@@ -229,7 +209,6 @@ function bindEvents() {
   el.lbPanLayer.addEventListener("pointerup", endLbPointer);
   el.lbPanLayer.addEventListener("pointercancel", endLbPointer);
 
-  // Keyboard navigation
   document.addEventListener("keydown", (e) => {
     if (!el.lightbox.classList.contains("hidden")) {
       if (e.key === "Escape") closeLightbox();
@@ -249,7 +228,6 @@ function bindEvents() {
     else if (e.key === "ArrowLeft") turnBookPage(-1);
   });
 
-  // Mobile swipe inside Lightbox when not zoomed
   let lbTouchX = 0;
   el.lightboxStage.addEventListener(
     "touchstart",
@@ -284,7 +262,7 @@ function bindBookSwipeAndDrag() {
     const dy = y - state.bookSwipeStartY;
     if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
       state.bookSwipeMoved = true;
-      const tilt = Math.max(-14, Math.min(14, -(dx / 22)));
+      const tilt = Math.max(-12, Math.min(12, -(dx / 24)));
       el.bookViewport.style.transition = "none";
       el.bookViewport.style.transform = `rotateY(${tilt}deg)`;
     }
@@ -302,12 +280,10 @@ function bindBookSwipeAndDrag() {
     }
   };
 
-  // Phone touch swipe
   el.bookViewport.addEventListener("touchstart", (e) => startDrag(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
   el.bookViewport.addEventListener("touchmove", (e) => moveDrag(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
   el.bookViewport.addEventListener("touchend", (e) => endDrag(e.changedTouches[0].clientX), { passive: true });
 
-  // Laptop mouse drag-to-flip
   el.bookViewport.addEventListener("mousedown", (e) => {
     if (e.button !== 0 || e.target.closest("button")) return;
     startDrag(e.clientX, e.clientY);
@@ -377,7 +353,7 @@ function startLiveSyncLoop() {
       }
       renderBook(false);
       if (added > 0) {
-        showToast(`${added} new ${added === 1 ? "photo" : "photos"} synced from Drive`);
+        showToast(`${added} new ${added === 1 ? "photo" : "photos"} synced`);
       }
     } catch {
       // Silent retry
@@ -385,10 +361,6 @@ function startLiveSyncLoop() {
   }, 25000);
 }
 
-/**
- * Splits chronologically ordered items into varied multi-size scrapbook spreads:
- * e.g. 1 large + 4 collage, 2 varied + 2 stacked, 4 collage + 1 large, 1 large + 3 mix, etc.
- */
 function buildVariedSpreads(items) {
   const spreads = [];
   let cursor = 0;
@@ -398,10 +370,9 @@ function buildVariedSpreads(items) {
     const recipe = SPREAD_RECIPES[recipeIdx % SPREAD_RECIPES.length];
     const remaining = items.length - cursor;
 
-    let leftCount = Math.min(recipe.leftCount, remaining);
-    let rightCount = Math.min(recipe.rightCount, Math.max(0, remaining - leftCount));
+    const leftCount = Math.min(recipe.leftCount, remaining);
+    const rightCount = Math.min(recipe.rightCount, Math.max(0, remaining - leftCount));
 
-    // Prevent awkward single-photo trailing spread when we can fit cleanly
     const leftItems = items.slice(cursor, cursor + leftCount).map((item, i) => ({
       item,
       globalIndex: cursor + i
@@ -438,22 +409,23 @@ function turnBookPage(delta) {
   const next = state.bookPageIndex + delta;
   if (next < 0 || next > maxPage) return;
 
+  const wasCover = state.bookPageIndex === 0;
   state.bookTurnDir = delta > 0 ? "next" : "prev";
   state.bookPageIndex = next;
-  renderBook(true);
+  renderBook(true, wasCover);
 }
 
-function renderBook(animateTurn = false) {
+function renderBook(animateTurn = false, wasCover = false) {
   const totalSpreads = state.spreads.length;
   if (state.bookPageIndex > totalSpreads) state.bookPageIndex = totalSpreads;
 
   el.bookPrevEdge.disabled = state.bookPageIndex <= 0;
   el.bookNextEdge.disabled = state.bookPageIndex >= totalSpreads;
 
-  el.bookViewport.classList.remove("turn-next", "turn-prev");
-  if (animateTurn) {
+  el.bookViewport.classList.remove("cover-swing");
+  if (animateTurn && (wasCover || state.bookPageIndex === 0)) {
     void el.bookViewport.offsetWidth;
-    el.bookViewport.classList.add(state.bookTurnDir === "next" ? "turn-next" : "turn-prev");
+    el.bookViewport.classList.add("cover-swing");
   }
 
   el.bookViewport.innerHTML = "";
@@ -461,7 +433,7 @@ function renderBook(animateTurn = false) {
     el.bookViewport.appendChild(buildBookCoverNode(totalSpreads));
   } else {
     const spreadData = state.spreads[state.bookPageIndex - 1];
-    el.bookViewport.appendChild(buildBookSpreadNode(spreadData, state.bookPageIndex, totalSpreads));
+    el.bookViewport.appendChild(buildBookSpreadNode(spreadData, state.bookPageIndex, totalSpreads, animateTurn && !wasCover));
   }
 }
 
@@ -492,7 +464,7 @@ function buildBookCoverNode(totalSpreads) {
 
   const sub = document.createElement("p");
   sub.className = "cover-trip-tag";
-  sub.textContent = `${state.items.length} Memories · Full Resolution`;
+  sub.textContent = `${state.items.length} Memories`;
   titleBox.appendChild(sub);
   frame.appendChild(titleBox);
 
@@ -524,7 +496,7 @@ function buildBookCoverNode(totalSpreads) {
   return cover;
 }
 
-function buildBookSpreadNode(spreadData, spreadNum, totalSpreads) {
+function buildBookSpreadNode(spreadData, spreadNum, totalSpreads, animateLeaf = false) {
   const cfg = (window.MEMORIES_CONFIG && window.MEMORIES_CONFIG.book) || {};
   const quotes = Array.isArray(cfg.quotes) && cfg.quotes.length > 0
     ? cfg.quotes
@@ -554,12 +526,20 @@ function buildBookSpreadNode(spreadData, spreadNum, totalSpreads) {
       entries: spreadData.rightItems,
       gridClass: spreadData.rightClass,
       topLeft: cfg.title || "Friends Forever",
-      topRight: `${spreadData.leftItems.length + spreadData.rightItems.length} Frames`,
+      topRight: `${spreadData.leftItems.length + spreadData.rightItems.length} Memories`,
       quoteText: null,
       pageNumber: spreadNum * 2,
       footerRight: `${spreadNum} / ${totalSpreads}`
     })
   );
+
+  // Real physical 3D turning page leaf overlay across center spine
+  if (animateLeaf) {
+    const leaf = document.createElement("div");
+    leaf.className = `page-turn-leaf ${state.bookTurnDir === "next" ? "forward" : "backward"}`;
+    leaf.addEventListener("animationend", () => leaf.remove(), { once: true });
+    spread.appendChild(leaf);
+  }
 
   outer.appendChild(spread);
   return outer;
@@ -641,7 +621,7 @@ function createPolaroidCard(item, globalIndex, localIdx) {
   const img = document.createElement("img");
   img.className = "media-thumb";
   img.src = item.thumbnailUrl;
-  img.alt = item.name;
+  img.alt = "Vagamon 2026 memory";
   img.loading = "lazy";
   img.draggable = false;
   imgWrap.appendChild(img);
@@ -653,25 +633,19 @@ function createPolaroidCard(item, globalIndex, localIdx) {
     imgWrap.appendChild(vBadge);
   }
 
-  card.appendChild(imgWrap);
-
-  const caption = document.createElement("span");
-  caption.className = "polaroid-caption";
-  caption.textContent = `${item.name.replace(/\.[^.]+$/, "")}`;
-  card.appendChild(caption);
-
   const dlBtn = document.createElement("button");
   dlBtn.type = "button";
   dlBtn.className = "quick-dl-btn";
-  dlBtn.title = "Download Original";
-  dlBtn.setAttribute("aria-label", `Download ${item.name}`);
+  dlBtn.title = "Download";
+  dlBtn.setAttribute("aria-label", "Download photo");
   dlBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
   dlBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     downloadOriginal(item);
   });
-  card.appendChild(dlBtn);
+  imgWrap.appendChild(dlBtn);
 
+  card.appendChild(imgWrap);
   return card;
 }
 
@@ -741,13 +715,10 @@ function renderLightboxItem() {
   if (!item) return;
 
   el.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${state.items.length}`;
-  el.lbFilename.textContent = item.name;
 
   const specParts = [];
-  if (item.width && item.height) specParts.push(`${item.width} × ${item.height}`);
   if (item.sizeBytes) specParts.push(formatBytes(item.sizeBytes));
-  if (item.createdTime) specParts.push(formatDate(item.createdTime));
-  specParts.push(item.type === "photo" ? "Click to zoom · Drag to pan" : "100% Original Video");
+  specParts.push(item.type === "photo" ? "Click to zoom · Drag to pan" : "Original Video");
   el.lbSpecs.textContent = specParts.join(" · ");
 
   el.lbDownloadLabel.textContent = item.sizeBytes
@@ -769,7 +740,7 @@ function renderLightboxItem() {
     const loaderImg = new Image();
     loaderImg.onload = () => {
       el.lbImage.src = item.previewUrl;
-      el.lbImage.alt = item.name;
+      el.lbImage.alt = "Vagamon 2026 memory";
       el.lbMediaLoader.classList.add("hidden");
       el.lbPanLayer.classList.remove("hidden");
       resetZoom(false);
@@ -827,7 +798,7 @@ async function downloadOriginal(item, buttonEl = null, labelEl = null) {
       const blobUrl = URL.createObjectURL(blob);
       triggerBrowserDownload(blobUrl, item.name);
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-      showToast(`Saved ${item.name} (100% original)`);
+      showToast("Saved original photo");
       return;
     } catch {
       // Fall back to direct attachment link
@@ -839,7 +810,7 @@ async function downloadOriginal(item, buttonEl = null, labelEl = null) {
 
   const directUrl = item.fallbackDownloadUrl || item.downloadUrl;
   triggerBrowserDownload(directUrl, item.name, true);
-  showToast(`Downloading ${item.name} in full resolution…`);
+  showToast("Downloading original quality…");
 }
 
 function triggerBrowserDownload(url, filename, newTabFallback = false) {
@@ -870,13 +841,6 @@ function formatDuration(ms) {
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
-function formatDate(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function showToast(message) {
