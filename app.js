@@ -75,6 +75,7 @@ const el = {
   lbMediaLoader: document.getElementById("lbMediaLoader"),
   lbImage: document.getElementById("lbImage"),
   lbVideo: document.getElementById("lbVideo"),
+  lbEmbed: document.getElementById("lbEmbed"),
   lbFallback: document.getElementById("lbFallback"),
   lbFallbackMsg: document.getElementById("lbFallbackMsg"),
   lbOpenDriveLink: document.getElementById("lbOpenDriveLink"),
@@ -553,6 +554,8 @@ function closeLightbox() {
   el.lbVideo.pause();
   el.lbVideo.removeAttribute("src");
   el.lbVideo.load();
+  el.lbEmbed.src = "about:blank";
+  el.lbEmbed.classList.add("hidden");
   el.lbImage.classList.remove("zoomed");
   document.body.style.overflow = "";
 }
@@ -597,6 +600,8 @@ function renderLightboxItem() {
   el.lbVideo.classList.add("hidden");
   el.lbVideo.pause();
   el.lbVideo.removeAttribute("src");
+  el.lbEmbed.classList.add("hidden");
+  el.lbEmbed.src = "about:blank";
   el.lbFallback.classList.add("hidden");
   el.lbMediaLoader.classList.remove("hidden");
 
@@ -617,11 +622,12 @@ function renderLightboxItem() {
   } else {
     el.lbZoomBtn.classList.add("hidden");
     if (item.isEmbedPreview) {
+      el.lbEmbed.src = item.previewUrl;
+      el.lbEmbed.onload = () => {
+        el.lbMediaLoader.classList.add("hidden");
+      };
       el.lbMediaLoader.classList.add("hidden");
-      showLightboxFallback(
-        item,
-        "Video preview in Apps Script mode opens in Google Drive, or click Download Original below to save the full video."
-      );
+      el.lbEmbed.classList.remove("hidden");
       return;
     }
 

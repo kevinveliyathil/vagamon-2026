@@ -1,0 +1,342 @@
+{
+  "generatedAt": "2026-12-27T17:27:22.620Z",
+  "folderId": "1toIukf68pDOnyPGSZJMU91Yrb5V3ORJA",
+  "chapters": [
+    {
+      "id": "1toIukf68pDOnyPGSZJMU91Yrb5V3ORJA",
+      "name": "__ROOT__",
+      "createdTime": "2026-12-27T17:27:22.618Z",
+      "items": [
+        {
+          "id": "1TVYn7vhiSzxCf2zOgGY4U45OF9WjnTvI",
+          "name": "IMG_3387.JPG",
+          "mimeType": "image/jpeg",
+          "size": 4759123,
+          "modifiedTime": "2026-12-27T17:19:06.416Z"
+        },
+        {
+          "id": "1EJlDFxsuMNi6HMmJiOqTNEYbtCS9bdiT",
+          "name": "IMG_3390.JPG",
+          "mimeType": "image/jpeg",
+          "size": 3263544,
+          "modifiedTime": "2026-12-27T17:18:59.738Z"
+        },
+        {
+          "id": "1ofXETX_FhkNn8bkI9GUseLDjDxwwqnYa",
+          "name": "IMG_3391.JPG",
+          "mimeType": "image/jpeg",
+          "size": 3052869,
+          "modifiedTime": "2026-12-27T17:18:58.680Z"
+        },
+        {
+          "id": "1LjQ_MLH0vN604vV595210qsoBZXwd187",
+          "name": "IMG_3392.JPG",
+          "mimeType": "image/jpeg",
+          "size": 2552944,
+          "modifiedTime": "2026-12-27T17:18:45.421Z"
+        },
+        {
+          "id": "1f2kKKxwGhR2NMn6-32V-ZubEtZhXjB1A",
+          "name": "IMG_3399.JPG",
+          "mimeType": "image/jpeg",
+          "size": 2696161,
+          "modifiedTime": "2026-12-27T17:21:29.748Z"
+        },
+        {
+          "id": "1IsqSCa1_3Ee0FzqrnvWDHd-FFsqOH_0d",
+          "name": "IMG_3400.JPG",
+          "mimeType": "image/jpeg",
+          "size": 3188950,
+          "modifiedTime": "2026-12-27T17:21:31.200Z"
+        },
+        {
+          "id": "1qteoTcBITRDNaDMA6rWbLGJCUfJ--ej4",
+          "name": "IMG_3401.JPG",
+          "mimeType": "image/jpeg",
+          "size": 2950347,
+          "modifiedTime": "2026-12-27T17:21:57.670Z"
+        },
+        {
+          "id": "1n0B5yc1FtG7GNglntjELpFt7KbRj_gN3",
+          "name": "IMG_3402.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3208117,
+          "modifiedTime": "2026-12-27T17:21:58.722Z"
+        },
+        {
+          "id": "1tUVdP3aBT-rC8DDFBvRoe3vKqmPOt-Jk",
+          "name": "IMG_3403.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3222372,
+          "modifiedTime": "2026-12-27T17:22:17.454Z"
+        },
+        {
+          "id": "1t2dOUauS5MkYr6XkLEc44yK1EB60-9Bh",
+          "name": "IMG_3408.JPG",
+          "mimeType": "image/jpeg",
+          "size": 2112760,
+          "modifiedTime": "2026-12-27T17:21:05.046Z"
+        },
+        {
+          "id": "1vkuA8H0vtrCUbRqEBrc-ry_7D3STT5md",
+          "name": "IMG_3410.JPG",
+          "mimeType": "image/jpeg",
+          "size": 2917122,
+          "modifiedTime": "2026-12-27T17:23:29.585Z"
+        },
+        {
+          "id": "1ib5TEYdDY-qETCtLpkJpIvSotZQhXR1N",
+          "name": "IMG_3411.JPG",
+          "mimeType": "image/jpeg",
+          "size": 287380,
+          "modifiedTime": "2026-12-27T17:21:39.026Z"
+        },
+        {
+          "id": "1HvX17DpWvty5Lea0Q0hRcoHaTPo1xMep",
+          "name": "IMG_3412.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2298718,
+          "modifiedTime": "2026-12-27T17:23:06.145Z"
+        },
+        {
+          "id": "1F-lSlgWbPyAHnBOySis8fcU4DXS325OI",
+          "name": "IMG_3417.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2189013,
+          "modifiedTime": "2026-12-27T17:23:51.734Z"
+        },
+        {
+          "id": "1g9NmNa5zn00_SSXbo_6knez6KV2WRa-I",
+          "name": "IMG_3418.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2437230,
+          "modifiedTime": "2026-12-27T17:23:43.244Z"
+        },
+        {
+          "id": "1UGM4cVAuRLQVGhLttCRIbIkVtpA6cJ0X",
+          "name": "IMG_3419.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2459249,
+          "modifiedTime": "2026-12-27T17:23:46.372Z"
+        },
+        {
+          "id": "1VRWfZxvHUq0wyVczxyZZPhdxKZODE85t",
+          "name": "IMG_3420.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2478354,
+          "modifiedTime": "2026-12-27T17:23:55.982Z"
+        },
+        {
+          "id": "1sjNBdbGO5DP8_DlXfl4yARXf9QrVhw2H",
+          "name": "IMG_3421.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2142819,
+          "modifiedTime": "2026-12-27T17:23:53.416Z"
+        },
+        {
+          "id": "1dojnlKJ_YPd9UCMe2NDPXG8PLV_XlAlG",
+          "name": "IMG_3422.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2367821,
+          "modifiedTime": "2026-12-27T17:23:57.152Z"
+        },
+        {
+          "id": "1sIGW9MzkeTp5WHD4bKo1cLw31BRIlqAr",
+          "name": "IMG_3423.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2418845,
+          "modifiedTime": "2026-12-27T17:23:52.609Z"
+        },
+        {
+          "id": "18n6QF6GQbFk0-Miwtmd0jOkGE5VqiGmL",
+          "name": "IMG_3424.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3336356,
+          "modifiedTime": "2026-12-27T17:24:17.205Z"
+        },
+        {
+          "id": "13L_isg50EJjQsWVYHq6QBGFfjYpv0twQ",
+          "name": "IMG_3425.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2752070,
+          "modifiedTime": "2026-12-27T17:23:58.454Z"
+        },
+        {
+          "id": "1bQOqKi6udHNBMzKX4dN6TYNfis93QnU8",
+          "name": "IMG_3426.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2510036,
+          "modifiedTime": "2026-12-27T17:24:23.177Z"
+        },
+        {
+          "id": "1VJSpLrF60odGSPjdtRY0WEBJ1_GkYq6j",
+          "name": "IMG_3427.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2080001,
+          "modifiedTime": "2026-12-27T17:24:23.848Z"
+        },
+        {
+          "id": "1nmtx3OCmoNqIdFaBnTMxDrxKi-g0_lAK",
+          "name": "IMG_3428.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3395273,
+          "modifiedTime": "2026-12-27T17:25:08.294Z"
+        },
+        {
+          "id": "1OdXy7kvHNqgfH9_QLcqA-Lex3otFf3Fw",
+          "name": "IMG_3429.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2956965,
+          "modifiedTime": "2026-12-27T17:24:50.212Z"
+        },
+        {
+          "id": "1Lyg6HRK0u9SZCWfRN53XzK0UAf9QaBQf",
+          "name": "IMG_3430.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2974544,
+          "modifiedTime": "2026-12-27T17:25:06.159Z"
+        },
+        {
+          "id": "14_gno2hlvPaHh1XeY2rp26t929BVN_e0",
+          "name": "IMG_3431.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2956563,
+          "modifiedTime": "2026-12-27T17:24:56.566Z"
+        },
+        {
+          "id": "1CA-o2n2EMmV_f7X1efSWG-RFlQ9uqsw9",
+          "name": "IMG_3432.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3048330,
+          "modifiedTime": "2026-12-27T17:25:04.955Z"
+        },
+        {
+          "id": "1KxGsoXUkbTCHuCz58GUGm308Epu-4XCA",
+          "name": "IMG_3433.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2946027,
+          "modifiedTime": "2026-12-27T17:24:58.046Z"
+        },
+        {
+          "id": "1mSspoHXoWOm2iqQ4NIoVPrKss360MWMu",
+          "name": "IMG_3434.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3176500,
+          "modifiedTime": "2026-12-27T17:25:10.067Z"
+        },
+        {
+          "id": "1eCqC8Jdj5Qc5Afhgfv0JYRZwDWm0tPHu",
+          "name": "IMG_3435.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3419943,
+          "modifiedTime": "2026-12-27T17:25:13.386Z"
+        },
+        {
+          "id": "12vOQ7gBlsqZlwctTYbgL3ELt9hY6op3N",
+          "name": "IMG_3436.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3465124,
+          "modifiedTime": "2026-12-27T17:25:43.005Z"
+        },
+        {
+          "id": "1LPKKSp5ZqLROtpu_kVHdhvty8ux0SBIn",
+          "name": "IMG_3437.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3389928,
+          "modifiedTime": "2026-12-27T17:25:16.186Z"
+        },
+        {
+          "id": "15SKgF3cjm6yq4lspzZBvFcVSgSyxkv--",
+          "name": "IMG_3438.jpg",
+          "mimeType": "image/jpeg",
+          "size": 3440630,
+          "modifiedTime": "2026-12-27T17:25:57.809Z"
+        },
+        {
+          "id": "14SFPpEoiaYp1bXPsECQsCqQrkzP4Bk2k",
+          "name": "IMG_3439.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2408097,
+          "modifiedTime": "2026-12-27T17:26:10.752Z"
+        },
+        {
+          "id": "1Hbs0q190vEivzbG9W2ZWfErWD8iHmaua",
+          "name": "IMG_3440.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2589763,
+          "modifiedTime": "2026-12-27T17:25:59.041Z"
+        },
+        {
+          "id": "1VHn_BJS3VZcjrilDyLgNocnFdm1_Mh52",
+          "name": "IMG_3441.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2552731,
+          "modifiedTime": "2026-12-27T17:26:00.729Z"
+        },
+        {
+          "id": "1wkaPEwawBTzUfppGh5qBj50COn-vAo5f",
+          "name": "IMG_3442.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2638654,
+          "modifiedTime": "2026-12-27T17:26:33.307Z"
+        },
+        {
+          "id": "1vaVr1WjepuM0Ymu1cK-aXip2agEI5WMI",
+          "name": "IMG_3443.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2721855,
+          "modifiedTime": "2026-12-27T17:26:30.873Z"
+        },
+        {
+          "id": "1OzAguG5G26JuXgABxPipNUcQutzN9bxV",
+          "name": "IMG_3444.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2846105,
+          "modifiedTime": "2026-12-27T17:26:17.435Z"
+        },
+        {
+          "id": "13wc7hLPvccdf0TkBzovr_ZAa7swfA6U8",
+          "name": "IMG_3445.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2456558,
+          "modifiedTime": "2026-12-27T17:26:15.537Z"
+        },
+        {
+          "id": "1MMwCCc5IDiwlm7MDOMQBm6shSE7nltl4",
+          "name": "IMG_3446.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2307538,
+          "modifiedTime": "2026-12-27T17:26:14.035Z"
+        },
+        {
+          "id": "1Vo1mrZsb1B4icqCHfcKPLCtialRNUHjV",
+          "name": "IMG_3447.jpg",
+          "mimeType": "image/jpeg",
+          "size": 2354025,
+          "modifiedTime": "2026-12-27T17:26:41.303Z"
+        },
+        {
+          "id": "1uRRibSn_3c0sOuPQtqdfZbdgERlsggZZ",
+          "name": "IMG_3448.jpg",
+          "mimeType": "image/jpeg",
+          "size": 1153196,
+          "modifiedTime": "2026-12-27T17:26:39.066Z"
+        },
+        {
+          "id": "1WirtfycBSmGs_dqoGzkAwtttEoU3HFZc",
+          "name": "IMG_3449.jpg",
+          "mimeType": "image/jpeg",
+          "size": 1741729,
+          "modifiedTime": "2026-12-27T17:26:58.763Z"
+        },
+        {
+          "id": "10tYJn9C4aNM6KN3t-_kJQvSyApH6oNRl",
+          "name": "IMG_3450.jpg",
+          "mimeType": "image/jpeg",
+          "size": 1653214,
+          "modifiedTime": "2026-12-27T17:26:55.738Z"
+        }
+      ]
+    }
+  ]
+}

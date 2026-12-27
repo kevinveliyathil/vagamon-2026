@@ -68,6 +68,11 @@ async function loadMemories({ forceDemo = false } = {}) {
     return { mode: "appsScript", chapters };
   }
 
+  const manifestChapters = await loadViaManifest(cfg);
+  if (manifestChapters && manifestChapters.length > 0) {
+    return { mode: "manifest", chapters: manifestChapters };
+  }
+
   return { mode: "demo", chapters: buildDemoChapters() };
 }
 
@@ -221,32 +226,57 @@ async function loadViaAppsScript(cfg) {
   if (!data.ok) {
     throw new Error(data.error || "Apps Script returned an error");
   }
+  return normalizeExternalChapters(data.chapters || [], cfg);
+}
 
+async function loadViaManifest(cfg) {
+  try {
+    const res = await fetch("./manifest.json", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !Array.isArray(data.chapters)) return null;
+    return normalizeExternalChapters(data.chapters, cfg);
+  } catch {
+    return null;
+  }
+}
+
+function normalizeExternalChapters(rawChapters, cfg) {
   const chapters = [];
-  for (const ch of data.chapters || []) {
+  for (const ch of rawChapters) {
     const isRoot = ch.name === "__ROOT__";
     const title = isRoot ? cfg.rootTripTitle : ch.name;
     const normalizedItems = (ch.items || []).map((item) => {
-      const isVideo = (item.mimeType || "").startsWith("video/");
+      const id = item.id;
+      const mime = item.mimeType || "";
+      const isVideo = mime.startsWith("video/");
       return {
-        id: item.id,
+        id,
         name: item.name,
         type: isVideo ? "video" : "photo",
-        mimeType: item.mimeType,
+        mimeType: mime,
         sizeBytes: Number(item.size || 0),
-        width: 0,
-        height: 0,
-        durationMs: 0,
+        width: Number(item.width || 0),
+        height: Number(item.height || 0),
+        durationMs: Number(item.durationMillis || 0),
         createdTime: item.createdTime || item.modifiedTime,
         camera: "",
-        thumbnailUrl: item.thumbnailUrl,
-        previewUrl: item.previewUrl,
+        thumbnailUrl: item.thumbnailUrl || `https://lh3.googleusercontent.com/d/${id}=w800`,
+        previewUrl:
+          item.previewUrl ||
+          (isVideo
+            ? `https://drive.google.com/file/d/${id}/preview`
+            : `https://lh3.googleusercontent.com/d/${id}=s0`),
         previewIsRender: false,
-        downloadUrl: item.downloadUrl,
-        fallbackDownloadUrl: item.downloadUrl,
-        canFetchBlob: false, // Apps Script URLs redirect via drive.usercontent, so trigger direct download
+        downloadUrl:
+          item.downloadUrl ||
+          `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
+        fallbackDownloadUrl:
+          item.downloadUrl ||
+          `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
+        canFetchBlob: false,
         isEmbedPreview: isVideo,
-        webViewLink: item.webViewLink || `https://drive.google.com/file/d/${item.id}/view`
+        webViewLink: item.webViewLink || `https://drive.google.com/file/d/${id}/view`
       };
     });
 
