@@ -54,7 +54,19 @@ window.MEMORIES_CONFIG = {
         chapter: "Forever Together",
         quote: "Here's to every adventure we've lived and all the ones waiting next."
       }
-    ]
+    ],
+    closing: {
+      eyebrow: "The Final Chapter",
+      title: "Until Our Next Adventure",
+      message: "Roads end and trips wrap up, but the laughter we shared together in Vagamon stays with us forever.",
+      creditsTitle: "Vagamon 2026 · Crew Highlights",
+      highlights: [
+        "Misty hilltop mornings & pine forest walks",
+        "Group laughs, candid frames & unforgettable stops",
+        "Every moment kept together forever"
+      ],
+      signOff: "With love, Friends Forever"
+    }
   },
 
   googleDrive: {

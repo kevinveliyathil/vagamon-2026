@@ -564,6 +564,7 @@ html, body {
 }
 
 .page-inner-frame {
+  position: relative;
   flex: 1;
   border: 1.5px solid var(--book-frame);
   border-radius: 4px;
@@ -572,6 +573,155 @@ html, body {
   flex-direction: column;
   gap: 10px;
   min-height: 0;
+  overflow: hidden;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(201, 104, 70, 0.08), transparent 36%),
+    radial-gradient(circle at 92% 88%, rgba(114, 152, 126, 0.09), transparent 38%);
+}
+
+/* Hand-Drawn Travel Doodles & Watercolor Accents */
+.page-doodle {
+  position: absolute;
+  pointer-events: none;
+  color: var(--accent);
+  opacity: 0.24;
+  z-index: 0;
+  animation: doodleSway 7s ease-in-out infinite alternate;
+}
+
+.page-doodle.pos-tr {
+  top: 26px;
+  right: 12px;
+  width: 68px;
+  height: 68px;
+}
+
+.page-doodle.pos-bl {
+  bottom: 24px;
+  left: 12px;
+  width: 74px;
+  height: 74px;
+}
+
+@keyframes doodleSway {
+  0% { transform: translateY(0) rotate(-2deg); }
+  100% { transform: translateY(-3px) rotate(2deg); }
+}
+
+.page-header-meta,
+.page-quote-banner,
+.polaroid-grid,
+.page-footer-num,
+.closing-content {
+  position: relative;
+  z-index: 1;
+}
+
+.page-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.page-share-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(201, 104, 70, 0.08);
+}
+
+/* Closing / Squad Credits Spread */
+.closing-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 6px;
+}
+
+.closing-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0;
+  color: var(--text);
+}
+
+.closing-message {
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.closing-signoff {
+  font-family: var(--font-hand);
+  font-size: 1.75rem;
+  color: var(--accent);
+  margin: 4px 0 0;
+}
+
+.closing-photo-card {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 9px 9px 22px;
+  background: var(--bg-polaroid);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px rgba(15, 20, 30, 0.14);
+  border-radius: 4px;
+  transform: rotate(-1.2deg);
+  display: flex;
+  flex-direction: column;
+}
+
+.closing-photo-card img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  object-fit: cover;
+  object-position: center 62%;
+  border-radius: 2px;
+}
+
+.closing-highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.closing-highlights li {
+  font-size: 0.84rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.closing-highlights li::before {
+  content: "✦";
+  color: var(--accent);
+  font-size: 0.78rem;
+}
+
+.closing-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 2px;
 }
 
 .page-header-meta {
